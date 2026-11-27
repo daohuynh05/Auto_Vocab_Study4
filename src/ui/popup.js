@@ -8,6 +8,8 @@ const searchInput = document.getElementById('searchInput');
 const searchBtn = document.getElementById('searchBtn');
 const resultBox = document.getElementById('resultBox');
 const triggerModeSelect = document.getElementById('triggerModeSelect');
+const study4ListSelect = document.getElementById('study4ListSelect');
+const refreshListsBtn = document.getElementById('refreshListsBtn');
 const study4AutoToggle = document.getElementById('study4AutoToggle');
 const domainLabel = document.getElementById('domainLabel');
 const toggleDomainBtn = document.getElementById('toggleDomainBtn');
@@ -23,9 +25,37 @@ async function init() {
   triggerModeSelect.value = currentSettings.triggerMode;
   study4AutoToggle.checked = Boolean(currentSettings.study4AutoFillModal);
 
-  await initCurrentTabDomain();
-  await renderRecent();
+  await Promise.all([initCurrentTabDomain(), loadStudy4Lists(false), renderRecent()]);
   searchInput.focus();
+}
+
+async function loadStudy4Lists(forceRefresh = false) {
+  study4ListSelect.innerHTML = '<option value="">Đang tải...</option>';
+  const resp = await sendRuntimeMessage(MSG.STUDY4_GET_LISTS, { forceRefresh });
+  study4ListSelect.innerHTML = '';
+
+  if (!resp?.ok || !Array.isArray(resp.lists) || resp.lists.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = resp?.error?.code === 'AUTH_REQUIRED' ? 'Chưa đăng nhập Study4' : 'Không tải được list';
+    study4ListSelect.appendChild(opt);
+    return;
+  }
+
+  for (const list of resp.lists) {
+    const opt = document.createElement('option');
+    opt.value = list.id;
+    opt.textContent = list.name;
+    study4ListSelect.appendChild(opt);
+  }
+
+  const savedId = currentSettings.study4DefaultListId;
+  if (savedId && resp.lists.some((l) => l.id === savedId)) {
+    study4ListSelect.value = savedId;
+  } else {
+    study4ListSelect.value = resp.lists[0].id;
+    currentSettings = await saveSettings({ study4DefaultListId: resp.lists[0].id });
+  }
 }
 
 async function initCurrentTabDomain() {
@@ -158,10 +188,21 @@ function renderResult(entry) {
   s4Btn.className = 'btn-primary';
   s4Btn.style.padding = '4px 8px';
   s4Btn.style.fontSize = '11px';
-  s4Btn.textContent = '⚡ Gửi Study4';
+  s4Btn.textContent = '⚡ Lưu thẳng S4';
   s4Btn.addEventListener('click', async () => {
-    const res = await sendRuntimeMessage(MSG.STUDY4_SEND_DRAFT, { draft: entry, focusTab: true });
-    s4Btn.textContent = res?.ok ? '✓ Đã gửi' : 'Lỗi';
+    s4Btn.disabled = true;
+    s4Btn.textContent = 'Đang lưu...';
+    const res = await sendRuntimeMessage(MSG.STUDY4_DIRECT_SAVE, {
+      entry,
+      termListId: study4ListSelect.value || currentSettings.study4DefaultListId || '',
+    });
+    s4Btn.disabled = false;
+    if (res?.ok) {
+      s4Btn.textContent = `✓ Đã lưu #${res.id}`;
+      renderRecent();
+    } else {
+      s4Btn.textContent = res?.error?.code === 'AUTH_REQUIRED' ? 'Cần đăng nhập S4' : 'Lỗi lưu S4';
+    }
   });
 
   actions.append(copyBtn, saveBtn, s4Btn);
@@ -202,6 +243,14 @@ searchInput.addEventListener('keydown', (e) => {
 triggerModeSelect.addEventListener('change', async () => {
   currentSettings = await saveSettings({ triggerMode: triggerModeSelect.value });
 });
+
+study4ListSelect.addEventListener('change', async () => {
+  if (study4ListSelect.value) {
+    currentSettings = await saveSettings({ study4DefaultListId: study4ListSelect.value });
+  }
+});
+
+refreshListsBtn.addEventListener('click', () => loadStudy4Lists(true));
 
 study4AutoToggle.addEventListener('change', async () => {
   currentSettings = await saveSettings({ study4AutoFillModal: study4AutoToggle.checked });

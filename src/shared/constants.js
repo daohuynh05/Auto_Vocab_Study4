@@ -9,6 +9,8 @@ export const MSG = Object.freeze({
   STUDY4_SEND_DRAFT: 'STUDY4_SEND_DRAFT',
   STUDY4_FILL_FLASHCARD: 'STUDY4_FILL_FLASHCARD',
   STUDY4_CLEAR_DRAFT: 'STUDY4_CLEAR_DRAFT',
+  STUDY4_GET_LISTS: 'STUDY4_GET_LISTS',
+  STUDY4_DIRECT_SAVE: 'STUDY4_DIRECT_SAVE',
   CLEAR_CACHE: 'CLEAR_CACHE',
   GET_STATS: 'GET_STATS',
 });
@@ -28,6 +30,9 @@ export const ERROR_CODES = Object.freeze({
   HTTP_STATUS_ERROR: 'HTTP_STATUS_ERROR',
   NOT_FOUND: 'NOT_FOUND',
   PARSE_ERROR: 'PARSE_ERROR',
+  AUTH_REQUIRED: 'AUTH_REQUIRED',
+  CSRF_ERROR: 'CSRF_ERROR',
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 });
 
@@ -44,6 +49,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   enableOnInputs: false,
   autoSaveHistory: false,
   study4AutoFillModal: false, // Cách B (chủ động) làm mặc định; bật = Cách A (tự động)
+  study4DefaultListId: '',
   ttsAccent: 'en-US', // 'en-US' | 'en-GB'
   csvNoteFormat: 'pos_and_note', // 'pos_and_note' | 'note_only' | 'pos_only'
   cacheTtlDays: 7,

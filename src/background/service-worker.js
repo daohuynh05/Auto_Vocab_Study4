@@ -19,6 +19,7 @@ import {
   getCacheStats,
   setCachedEntry,
 } from './cache-manager.js';
+import { directSaveToStudy4, fetchStudy4Meta } from './study4-api.js';
 
 const ALARM_CACHE_CLEANUP = 'vdict_daily_cache_cleanup';
 const registry = new AdapterRegistry();
@@ -181,6 +182,22 @@ async function routeMessage(message) {
     case MSG.STUDY4_CLEAR_DRAFT:
       await clearStudy4Draft();
       return { ok: true };
+
+    case MSG.STUDY4_GET_LISTS: {
+      const meta = await fetchStudy4Meta({ forceRefresh: Boolean(payload.forceRefresh) });
+      if (!meta.ok) return meta;
+      return { ok: true, lists: meta.lists };
+    }
+
+    case MSG.STUDY4_DIRECT_SAVE: {
+      const settings = await getSettings();
+      const listId = payload.termListId || settings.study4DefaultListId || '';
+      const res = await directSaveToStudy4(payload.entry, listId);
+      if (res.ok) {
+        upsertHistoryItem(payload.entry).catch(() => {});
+      }
+      return res;
+    }
 
     case MSG.CLEAR_CACHE: {
       const result = await clearAllCache();

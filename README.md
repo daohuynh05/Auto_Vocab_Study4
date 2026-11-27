@@ -2,7 +2,7 @@
 
 ![Manifest V3](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-2563eb?style=flat-square)
 ![Zero Dependencies](https://img.shields.io/badge/Build-Zero--Build%20Vanilla%20JS-16a34a?style=flat-square)
-![Version](https://img.shields.io/badge/Version-v1.0.0-0f172a?style=flat-square)
+![Version](https://img.shields.io/badge/Version-v1.1.0-0f172a?style=flat-square)
 
 **VDict Study4** là Chrome Extension tra từ điển Anh – Việt siêu nhẹ (nguồn mặc định [VDict](https://vdict.com)), được thiết kế tối ưu cho luồng học tiếng Anh & chữa đề trên **Study4**: điền nhanh form **"Tạo flashcard"** chỉ với 1 click, trích xuất câu ngữ cảnh trong đề thi, và quản lý lịch sử xuất **CSV đúng 6 cột** chuẩn UTF-8 cho Excel / Google Sheets.
 
@@ -20,7 +20,10 @@
   3. **Giữ phím bổ trợ (`key_modifier`):** Bôi đen kèm giữ `Alt`, `Ctrl` hoặc `Shift`.
 - **Tiện ích khi đọc:** Giao diện cô lập trong **Shadow DOM**, chọn nhanh nghĩa/ví dụ trước khi copy/lưu, phát âm US/UK (TTS), **Sentence Mining** (1-click dùng câu đang đọc làm Ví dụ 1), Blacklist tên miền, phím tắt `Esc` / `Alt+S`.
 
-### 2. Tự động điền an toàn vào modal "Tạo flashcard" trên Study4
+### 2. Lưu thẳng 1-Click & Tự động điền modal "Tạo flashcard" trên Study4
+- **1-Click Lưu thẳng vào List Study4 (Mới ở v1.1.0 — không cần mở modal):**
+  - Tự động tải danh sách **List từ** từ tài khoản Study4 đang đăng nhập trên Chrome (chọn List mặc định ngay trên Action Popup hoặc trang Cài đặt).
+  - Bôi đen từ ở **bất kỳ trang web nào** → chọn nghĩa/ví dụ → bấm **`⚡ Lưu thẳng S4`** để lưu trực tiếp vào Study4 (~200 ms, 0 MB RAM, không mở tab ngầm) và tự động đồng bộ luôn vào lịch sử **CSV 6 cột**.
 - **Tích hợp ngay bên trong modal "Tạo flashcard":** Khi bạn bấm nút **Flashcard** trên thanh toolbar Study4, extension gắn thanh **`⚡ Tra & Điền VDict`** ngay phía trên ô *Định nghĩa*:
   - **Mặc định chế độ Chủ động (Cách B):** Bấm nút mới tra & điền.
   - **Công tắc chuyển nhanh `Tự động điền: Bật/Tắt`:** Bật lên để extension tự tra và điền ngay khi modal mở mà ô *Định nghĩa* đang trống.
@@ -48,7 +51,7 @@
 ## Cài đặt
 
 ### Cách 1: Tải bản phát hành `.zip` sẵn (Khuyên dùng)
-1. Tải file đóng gói sẵn tại: [**`dist/vdict-study4-v1.0.0.zip`**](dist/vdict-study4-v1.0.0.zip) *(hoặc mục **Releases** trên GitHub)*.
+1. Tải file đóng gói sẵn tại: [**`dist/vdict-study4-v1.1.0.zip`**](dist/vdict-study4-v1.1.0.zip) *(hoặc mục **Releases** trên GitHub)*.
 2. **Giải nén** file `.zip` ra một thư mục cố định trên máy (ví dụ `C:\Extensions\vdict-study4`).
 3. Mở Chrome và truy cập: `chrome://extensions/`
 4. Bật **Developer mode** (*Chế độ dành cho nhà phát triển*) ở góc trên bên phải.
@@ -87,7 +90,7 @@ Sau đó mở `chrome://extensions/` → bật **Developer mode** → **Load unp
 ├── manifest.json                         # Chrome Extension Manifest V3
 ├── assets/icons/                         # Extension icons (16, 32, 48, 128px)
 ├── dist/
-│   └── vdict-study4-v1.0.0.zip           # Bản phát hành đóng gói sẵn
+│   └── vdict-study4-v1.1.0.zip           # Bản phát hành đóng gói sẵn
 ├── src/
 │   ├── shared/                           # constants, text-utils, csv-utils, storage, messaging
 │   ├── background/                       # service-worker, 3-tier cache, vdict-parser, adapters

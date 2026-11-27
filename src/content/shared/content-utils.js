@@ -9,6 +9,7 @@
     enableOnInputs: false,
     autoSaveHistory: false,
     study4AutoFillModal: false,
+    study4DefaultListId: '',
     ttsAccent: 'en-US',
     csvNoteFormat: 'pos_and_note',
     cacheTtlDays: 7,

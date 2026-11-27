@@ -16,6 +16,8 @@ const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 const settingsForm = document.getElementById('settingsForm');
 const cacheStatsText = document.getElementById('cacheStatsText');
 const clearCacheBtn = document.getElementById('clearCacheBtn');
+const study4DefaultListSelect = document.getElementById('study4DefaultListSelect');
+const refreshStudy4ListsBtn = document.getElementById('refreshStudy4ListsBtn');
 const saveStatus = document.getElementById('saveStatus');
 
 let allHistory = [];
@@ -119,11 +121,35 @@ async function refreshStats() {
   cacheStatsText.textContent = `Đang cache: ${stats?.cacheCount ?? 0} từ`;
 }
 
+async function loadStudy4Lists(forceRefresh = false) {
+  study4DefaultListSelect.innerHTML = '<option value="">Đang tải...</option>';
+  const resp = await sendRuntimeMessage(MSG.STUDY4_GET_LISTS, { forceRefresh });
+  study4DefaultListSelect.innerHTML = '';
+
+  if (!resp?.ok || !Array.isArray(resp.lists) || resp.lists.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = resp?.error?.code === 'AUTH_REQUIRED' ? 'Chưa đăng nhập Study4 trên Chrome' : 'Không tải được danh sách';
+    study4DefaultListSelect.appendChild(opt);
+    return;
+  }
+
+  for (const list of resp.lists) {
+    const opt = document.createElement('option');
+    opt.value = list.id;
+    opt.textContent = list.name;
+    study4DefaultListSelect.appendChild(opt);
+  }
+  if (currentSettings.study4DefaultListId) {
+    study4DefaultListSelect.value = currentSettings.study4DefaultListId;
+  }
+}
+
 async function init() {
   [currentSettings, allHistory] = await Promise.all([getSettings(), getHistory()]);
   populateSettingsForm(currentSettings);
   renderHistoryTable();
-  await refreshStats();
+  await Promise.all([refreshStats(), loadStudy4Lists(false)]);
 }
 
 filterInput.addEventListener('input', renderHistoryTable);
@@ -185,6 +211,7 @@ settingsForm.addEventListener('submit', async (e) => {
     hoverPrefetch: fd.hoverPrefetch.checked,
     enableOnInputs: fd.enableOnInputs.checked,
     study4AutoFillModal: fd.study4AutoFillModal.checked,
+    study4DefaultListId: study4DefaultListSelect.value || currentSettings.study4DefaultListId || '',
     autoSaveHistory: fd.autoSaveHistory.checked,
     csvNoteFormat: fd.csvNoteFormat.value,
     ttsAccent: fd.ttsAccent.value,
@@ -197,6 +224,8 @@ settingsForm.addEventListener('submit', async (e) => {
   saveStatus.textContent = '✓ Đã lưu cài đặt!';
   setTimeout(() => (saveStatus.textContent = ''), 2000);
 });
+
+refreshStudy4ListsBtn.addEventListener('click', () => loadStudy4Lists(true));
 
 clearCacheBtn.addEventListener('click', async () => {
   await sendRuntimeMessage(MSG.CLEAR_CACHE);

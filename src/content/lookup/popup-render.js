@@ -190,12 +190,16 @@
     const s4Btn = document.createElement('button');
     s4Btn.type = 'button';
     s4Btn.className = 'vd-btn vd-btn-primary';
-    const defaultLabel = ns.utils.isStudy4Host() ? '⚡ Điền Study4' : '⚡ Gửi Study4';
+    const defaultLabel = '⚡ Lưu thẳng S4';
     s4Btn.textContent = defaultLabel;
+    s4Btn.title = 'Lưu trực tiếp vào List Study4 đã chọn (không cần mở modal)';
     s4Btn.addEventListener('click', async () => {
+      s4Btn.disabled = true;
+      s4Btn.textContent = 'Đang lưu...';
       const msg = await onSendStudy4?.(getPayload());
-      s4Btn.textContent = msg || '✓ Đã gửi';
-      setTimeout(() => (s4Btn.textContent = defaultLabel), 1800);
+      s4Btn.disabled = false;
+      s4Btn.textContent = msg || '✓ Đã lưu S4';
+      setTimeout(() => (s4Btn.textContent = defaultLabel), 2200);
     });
 
     footer.append(copyBtn, saveBtn, s4Btn);

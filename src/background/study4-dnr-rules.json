@@ -1,0 +1,25 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        {
+          "header": "Origin",
+          "operation": "set",
+          "value": "https://study4.com"
+        },
+        {
+          "header": "Referer",
+          "operation": "set",
+          "value": "https://study4.com/flashcards/terms/create/?view=clean"
+        }
+      ]
+    },
+    "condition": {
+      "urlFilter": "||study4.com/flashcards/terms/create/",
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  }
+]

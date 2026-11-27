@@ -88,6 +88,15 @@
 
           <div class="card">
             <h2>Tích hợp Study4 & Lịch sử</h2>
+            <label class="field">
+              <span>List từ Study4 mặc định (cho 1-click Lưu thẳng)</span>
+              <div style="display:flex;gap:6px;">
+                <select name="study4DefaultListId" id="study4DefaultListSelect" style="flex:1;">
+                  <option value="">Đang tải danh sách từ Study4...</option>
+                </select>
+                <button type="button" id="refreshStudy4ListsBtn" class="btn-secondary">↻</button>
+              </div>
+            </label>
             <label class="check-field">
               <input type="checkbox" name="study4AutoFillModal" />
               <span>Tự động tra & điền ngay khi mở modal "Tạo flashcard" trên Study4 (tắt = chủ động bấm nút)</span>

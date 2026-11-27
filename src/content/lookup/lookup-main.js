@@ -86,18 +86,28 @@
       return Boolean(resp?.ok);
     },
     onSendStudy4: async (entry) => {
-      if (ns.utils.isStudy4Host() && typeof ns.fillStudy4Modal === 'function') {
+      // If Study4 flashcard modal is already open on current page, fill it directly
+      if (
+        ns.utils.isStudy4Host() &&
+        ns.study4Dom?.findOpenFlashcardModal?.() &&
+        typeof ns.fillStudy4Modal === 'function'
+      ) {
         const res = await ns.fillStudy4Modal(entry);
         if (res?.ok) return `✓ Điền ${res.filledCount} ô`;
       }
-      const resp = await ns.utils.sendMessage('STUDY4_SEND_DRAFT', {
-        draft: entry,
-        focusTab: !ns.utils.isStudy4Host(),
+
+      // Otherwise: 1-click Direct Save straight to Study4 list via API!
+      const resp = await ns.utils.sendMessage('STUDY4_DIRECT_SAVE', {
+        entry,
+        termListId: currentSettings.study4DefaultListId || '',
       });
-      if (resp?.delivered && resp.fillResult?.ok) {
-        return `✓ Điền ${resp.fillResult.filledCount} ô`;
+      if (resp?.ok) {
+        return resp.listName ? `✓ Đã lưu (${resp.listName})` : `✓ Đã lưu #${resp.id}`;
       }
-      return resp?.ok ? '✓ Đã gửi S4' : 'Lỗi gửi S4';
+      if (resp?.error?.code === 'AUTH_REQUIRED') {
+        return 'Cần đăng nhập S4';
+      }
+      return resp?.error?.code ? `Lỗi ${resp.error.code}` : 'Lỗi lưu S4';
     },
   });
 

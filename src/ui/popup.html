@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>VDict Study4</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="hdr">
+    <div class="brand">
+      <span class="logo">V</span>
+      <div>
+        <div class="title">VDict Study4</div>
+        <div class="sub">Tra từ & Điền nhanh Flashcard</div>
+      </div>
+    </div>
+    <button id="openOptionsBtn" class="icon-btn" title="Quản lý lịch sử, CSV 6 cột & Cài đặt">⚙️</button>
+  </header>
+
+  <section class="search-wrap">
+    <input id="searchInput" type="text" placeholder="Nhập từ tiếng Anh để tra..." autocomplete="off" />
+    <button id="searchBtn" class="btn-primary">Tra</button>
+  </section>
+
+  <section id="resultBox" class="result-box hidden"></section>
+
+  <section class="quick-controls">
+    <div class="ctrl-row">
+      <label for="triggerModeSelect">Chế độ tra từ</label>
+      <select id="triggerModeSelect">
+        <option value="floating_icon">Icon nổi (khuyên dùng)</option>
+        <option value="selection">Bôi đen tra ngay</option>
+        <option value="key_modifier">Giữ phím bổ trợ</option>
+      </select>
+    </div>
+    <div class="ctrl-row">
+      <label for="study4AutoToggle">Study4 tự điền khi mở modal</label>
+      <input id="study4AutoToggle" type="checkbox" />
+    </div>
+    <div class="ctrl-row">
+      <span id="domainLabel" class="domain-label">Trang hiện tại</span>
+      <button id="toggleDomainBtn" class="btn-ghost" disabled>Đang tải...</button>
+    </div>
+  </section>
+
+  <section class="recent-wrap">
+    <div class="sec-hdr">
+      <span>Lịch sử gần đây</span>
+      <button id="exportCsvQuickBtn" class="link-btn">Xuất CSV 6 cột</button>
+    </div>
+    <div id="recentList" class="recent-list"></div>
+  </section>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

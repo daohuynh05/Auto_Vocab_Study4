@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "VDict Study4 — Tra Từ & Điền Nhanh Flashcard",
+  "version": "1.0.0",
+  "description": "Tra từ điển Anh - Việt (VDict) siêu nhẹ, điền nhanh form Tạo flashcard trên Study4 và quản lý lịch sử xuất CSV 6 cột.",
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://vdict.com/*",
+    "https://api.dictionaryapi.dev/*"
+  ],
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "VDict Study4",
+    "default_popup": "src/ui/popup.html",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png",
+      "48": "assets/icons/icon48.png"
+    }
+  },
+  "options_page": "src/ui/options.html",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": [
+        "src/content/shared/content-utils.js",
+        "src/content/lookup/popup-styles.js",
+        "src/content/lookup/popup-render.js",
+        "src/content/lookup/popup-ui.js",
+        "src/content/lookup/selection-handler.js",
+        "src/content/lookup/lookup-main.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": ["*://study4.com/*", "*://*.study4.com/*"],
+      "js": [
+        "src/content/study4/study4-dom.js",
+        "src/content/study4/study4-ui.js",
+        "src/content/study4/study4-filler.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

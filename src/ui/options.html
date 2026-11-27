@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>VDict Study4 — Lịch sử, CSV 6 cột & Cài đặt</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">V</span>
+        <div>
+          <h1>VDict Study4</h1>
+          <p>Quản lý từ vựng, Xuất CSV 6 cột chuẩn Excel/Sheets & Cài đặt</p>
+        </div>
+      </div>
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="history">Lịch sử & CSV 6 cột</button>
+        <button class="tab-btn" data-tab="settings">Cài đặt</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- TAB 1: HISTORY & CSV -->
+      <section id="tab-history" class="panel">
+        <div class="toolbar">
+          <input id="filterInput" type="search" placeholder="Tìm theo từ, nghĩa, ghi chú..." />
+          <div class="toolbar-actions">
+            <button id="exportCsvBtn" class="btn-primary">⬇ Xuất CSV 6 cột</button>
+            <button id="exportJsonBtn" class="btn-secondary">Backup JSON</button>
+            <label class="btn-secondary file-label">
+              Khôi phục JSON
+              <input id="importJsonInput" type="file" accept="application/json" hidden />
+            </label>
+            <button id="clearHistoryBtn" class="btn-danger">Xóa hết</button>
+          </div>
+        </div>
+        <div id="historyMeta" class="meta-bar"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Từ mới</th>
+                <th>Định Nghĩa</th>
+                <th>Ví dụ 1</th>
+                <th>Ví dụ 2</th>
+                <th>Phiên Âm</th>
+                <th>Ghi Chú</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="historyTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: SETTINGS -->
+      <section id="tab-settings" class="panel hidden">
+        <form id="settingsForm" class="settings-grid">
+          <div class="card">
+            <h2>Kích hoạt tra từ</h2>
+            <label class="field">
+              <span>Chế độ kích hoạt</span>
+              <select name="triggerMode">
+                <option value="floating_icon">Icon nổi cạnh vùng bôi đen (Khuyên dùng)</option>
+                <option value="selection">Bôi đen là tự động tra</option>
+                <option value="key_modifier">Bôi đen kèm giữ phím bổ trợ</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Phím bổ trợ (khi dùng chế độ giữ phím)</span>
+              <select name="modifierKey">
+                <option value="Alt">Alt</option>
+                <option value="Ctrl">Ctrl / Cmd</option>
+                <option value="Shift">Shift</option>
+              </select>
+            </label>
+            <label class="check-field">
+              <input type="checkbox" name="hoverPrefetch" />
+              <span>Hover Prefetch ở chế độ Icon nổi (tải trước khi di chuột vào icon)</span>
+            </label>
+            <label class="check-field">
+              <input type="checkbox" name="enableOnInputs" />
+              <span>Cho phép tra từ khi bôi đen trong ô nhập liệu (input / textarea)</span>
+            </label>
+          </div>
+
+          <div class="card">
+            <h2>Tích hợp Study4 & Lịch sử</h2>
+            <label class="check-field">
+              <input type="checkbox" name="study4AutoFillModal" />
+              <span>Tự động tra & điền ngay khi mở modal "Tạo flashcard" trên Study4 (tắt = chủ động bấm nút)</span>
+            </label>
+            <label class="check-field">
+              <input type="checkbox" name="autoSaveHistory" />
+              <span>Tự động lưu mọi từ vừa tra vào lịch sử</span>
+            </label>
+            <label class="field">
+              <span>Định dạng cột "Ghi Chú" khi xuất CSV 6 cột</span>
+              <select name="csvNoteFormat">
+                <option value="pos_and_note">Gộp Loại từ + Ghi chú (VD: [ADJ] Lưu ý...)</option>
+                <option value="note_only">Chỉ Ghi chú</option>
+                <option value="pos_only">Chỉ Loại từ (N, V, ADJ...)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Giọng đọc phát âm (TTS)</span>
+              <select name="ttsAccent">
+                <option value="en-US">Anh - Mỹ (en-US)</option>
+                <option value="en-GB">Anh - Anh (en-GB)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="card">
+            <h2>Adapter, Cache & Blacklist tên miền</h2>
+            <label class="check-field">
+              <input type="checkbox" name="enableFallbackAdapter" />
+              <span>Bật adapter dự phòng (Free Dictionary API — Anh-Anh) khi VDict lỗi</span>
+            </label>
+            <label class="field">
+              <span>Thời hạn Cache (ngày)</span>
+              <input type="number" name="cacheTtlDays" min="1" max="60" />
+            </label>
+            <label class="field">
+              <span>Danh sách tên miền tắt tra từ (mỗi dòng 1 domain)</span>
+              <textarea name="disabledDomains" rows="4" placeholder="docs.google.com&#10;github.com"></textarea>
+            </label>
+            <div class="cache-row">
+              <span id="cacheStatsText">Cache: ...</span>
+              <button type="button" id="clearCacheBtn" class="btn-secondary">Xóa Cache</button>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <span id="saveStatus" class="status-msg"></span>
+            <button type="submit" class="btn-primary">Lưu cài đặt</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

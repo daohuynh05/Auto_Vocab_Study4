@@ -1,0 +1,221 @@
+import { ERROR_CODES, MSG } from '../shared/constants.js';
+import { sendTabMessage } from '../shared/messaging.js';
+import {
+  clearHistory,
+  clearStudy4Draft,
+  deleteHistoryItem,
+  getHistory,
+  getSettings,
+  importHistoryItems,
+  setStudy4Draft,
+  upsertHistoryItem,
+} from '../shared/storage.js';
+import { normalizeCacheKey, normalizeQuery, suggestBaseForms } from '../shared/text-utils.js';
+import { AdapterRegistry } from './adapters/adapter-registry.js';
+import {
+  cleanupCache,
+  clearAllCache,
+  getCachedEntry,
+  getCacheStats,
+  setCachedEntry,
+} from './cache-manager.js';
+
+const ALARM_CACHE_CLEANUP = 'vdict_daily_cache_cleanup';
+const registry = new AdapterRegistry();
+const inFlightRequests = new Map();
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.alarms.create(ALARM_CACHE_CLEANUP, { periodInMinutes: 1440 });
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm?.name === ALARM_CACHE_CLEANUP) {
+    cleanupCache().catch(() => {});
+  }
+});
+
+async function performLookup(rawWord, { skipHistory = false, bypassCache = false } = {}) {
+  const query = normalizeQuery(rawWord);
+  if (!query) {
+    return {
+      ok: false,
+      error: {
+        code: ERROR_CODES.INVALID_QUERY,
+        message: 'Từ khóa không hợp lệ (hãy chọn 1–6 từ tiếng Anh).',
+        adapter: 'validator',
+        status: null,
+        detail: `Raw query: "${String(rawWord || '').slice(0, 40)}"`,
+        attempts: [],
+      },
+    };
+  }
+
+  const cacheKey = normalizeCacheKey(query);
+  const settings = await getSettings();
+
+  if (!bypassCache) {
+    const cached = await getCachedEntry(cacheKey);
+    if (cached) {
+      if (!skipHistory && settings.autoSaveHistory) {
+        upsertHistoryItem(cached).catch(() => {});
+      }
+      return { ok: true, entry: cached, fallbackWarnings: [], cached: true };
+    }
+  }
+
+  // In-flight request coalescing
+  if (inFlightRequests.has(cacheKey)) {
+    return inFlightRequests.get(cacheKey);
+  }
+
+  const lookupPromise = (async () => {
+    const result = await registry.lookupWithDiagnostics(query, {
+      enableFallback: settings.enableFallbackAdapter,
+    });
+
+    if (result.ok && result.entry) {
+      setCachedEntry(cacheKey, result.entry, settings.cacheTtlDays).catch(() => {});
+      if (!skipHistory && settings.autoSaveHistory) {
+        upsertHistoryItem(result.entry).catch(() => {});
+      }
+      return { ...result, cached: false };
+    }
+
+    if (result.error?.code === ERROR_CODES.NOT_FOUND) {
+      result.error.suggestions = suggestBaseForms(query);
+    }
+    return result;
+  })();
+
+  inFlightRequests.set(cacheKey, lookupPromise);
+  try {
+    return await lookupPromise;
+  } finally {
+    inFlightRequests.delete(cacheKey);
+  }
+}
+
+async function handleStudy4SendDraft(draft, options = {}) {
+  const saved = await setStudy4Draft(draft);
+  const tabs = await chrome.tabs.query({ url: ['*://study4.com/*', '*://*.study4.com/*'] });
+
+  if (tabs.length === 0) {
+    return {
+      ok: true,
+      delivered: false,
+      savedDraft: true,
+      message: 'Đã lưu tạm cho Study4. Mở trang Study4 để điền nhanh.',
+    };
+  }
+
+  // Prefer active Study4 tab in current window, otherwise the most recently accessed Study4 tab
+  const targetTab = tabs.find((t) => t.active) || tabs[0];
+
+  if (options.focusTab && targetTab.id != null) {
+    await chrome.tabs.update(targetTab.id, { active: true }).catch(() => {});
+    if (targetTab.windowId != null) {
+      await chrome.windows.update(targetTab.windowId, { focused: true }).catch(() => {});
+    }
+  }
+
+  try {
+    const fillResp = await sendTabMessage(targetTab.id, MSG.STUDY4_FILL_FLASHCARD, {
+      draft: saved,
+    });
+    return {
+      ok: true,
+      delivered: true,
+      fillResult: fillResp || null,
+    };
+  } catch {
+    return {
+      ok: true,
+      delivered: false,
+      savedDraft: true,
+      message: 'Đã lưu bản nháp. Vui lòng chuyển sang tab Study4 và bấm Điền ngay.',
+    };
+  }
+}
+
+async function routeMessage(message) {
+  const { type, payload = {} } = message || {};
+
+  switch (type) {
+    case MSG.LOOKUP_WORD:
+      return performLookup(payload.word, {
+        skipHistory: Boolean(payload.skipHistory),
+        bypassCache: Boolean(payload.bypassCache),
+      });
+
+    case MSG.PREFETCH_WORD:
+      return performLookup(payload.word, { skipHistory: true, bypassCache: false });
+
+    case MSG.SAVE_HISTORY: {
+      const saved = await upsertHistoryItem(payload.entry);
+      return { ok: Boolean(saved), item: saved };
+    }
+
+    case MSG.GET_HISTORY: {
+      const items = await getHistory();
+      return { ok: true, items };
+    }
+
+    case MSG.DELETE_HISTORY_ITEM: {
+      const items = await deleteHistoryItem(payload.id || payload.word);
+      return { ok: true, items };
+    }
+
+    case MSG.CLEAR_HISTORY: {
+      await clearHistory();
+      return { ok: true, items: [] };
+    }
+
+    case MSG.IMPORT_HISTORY: {
+      const stats = await importHistoryItems(payload.items);
+      return { ok: true, ...stats };
+    }
+
+    case MSG.STUDY4_SEND_DRAFT:
+      return handleStudy4SendDraft(payload.draft, { focusTab: Boolean(payload.focusTab) });
+
+    case MSG.STUDY4_CLEAR_DRAFT:
+      await clearStudy4Draft();
+      return { ok: true };
+
+    case MSG.CLEAR_CACHE: {
+      const result = await clearAllCache();
+      return { ok: true, ...result };
+    }
+
+    case MSG.GET_STATS: {
+      const [history, cache] = await Promise.all([getHistory(), getCacheStats()]);
+      return { ok: true, historyCount: history.length, cacheCount: cache.count };
+    }
+
+    default:
+      return {
+        ok: false,
+        error: {
+          code: ERROR_CODES.INTERNAL_ERROR,
+          message: `Unknown message type: ${type}`,
+        },
+      };
+  }
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  routeMessage(message)
+    .then((res) => sendResponse(res))
+    .catch((err) => {
+      sendResponse({
+        ok: false,
+        error: {
+          code: ERROR_CODES.INTERNAL_ERROR,
+          message: err?.message || 'Service Worker error',
+          detail: err?.stack || String(err),
+          attempts: [],
+        },
+      });
+    });
+  return true;
+});

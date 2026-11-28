@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VDict Study4 — Tra Từ & Điền Nhanh Flashcard",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Tra từ điển Anh - Việt (VDict + Gemini Flash), lưu thẳng & đẩy hàng loạt flashcard Study4, nhật ký đề thi + nhắc ôn tập và xuất CSV 6 cột.",
   "icons": {
     "16": "assets/icons/icon16.png",
@@ -65,6 +65,7 @@
         "src/content/study4/study4-dom.js",
         "src/content/study4/study4-ui.js",
         "src/content/study4/study4-filler.js",
+        "src/content/study4/study4-exam-pad.js",
         "src/content/study4/study4-exam-log.js"
       ],
       "run_at": "document_idle",

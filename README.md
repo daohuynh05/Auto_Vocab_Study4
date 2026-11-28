@@ -2,7 +2,7 @@
 
 ![Manifest V3](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-2563eb?style=flat-square)
 ![Zero Dependencies](https://img.shields.io/badge/Build-Zero--Build%20Vanilla%20JS-16a34a?style=flat-square)
-![Version](https://img.shields.io/badge/Version-v1.4.0-0f172a?style=flat-square)
+![Version](https://img.shields.io/badge/Version-v1.4.1-0f172a?style=flat-square)
 
 **VDict Study4** là Chrome Extension tra từ điển Anh – Việt siêu nhẹ (nguồn mặc định [VDict](https://vdict.com)), được thiết kế tối ưu cho luồng học tiếng Anh & chữa đề trên **Study4**: điền nhanh form **"Tạo flashcard"** chỉ với 1 click, trích xuất câu ngữ cảnh trong đề thi, và quản lý lịch sử xuất **CSV đúng 6 cột** chuẩn UTF-8 cho Excel / Google Sheets.
 
@@ -64,7 +64,7 @@
 ## Cài đặt
 
 ### Cách 1: Tải bản phát hành `.zip` sẵn (Khuyên dùng)
-1. Tải file đóng gói sẵn tại: [**`dist/vdict-study4-v1.4.0.zip`**](dist/vdict-study4-v1.4.0.zip) *(hoặc mục **Releases** trên GitHub)*.
+1. Tải file đóng gói sẵn tại: [**`dist/vdict-study4-v1.4.1.zip`**](dist/vdict-study4-v1.4.1.zip) *(hoặc mục **Releases** trên GitHub)*.
 2. **Giải nén** file `.zip` ra một thư mục cố định trên máy (ví dụ `C:\Extensions\vdict-study4`).
 3. Mở Chrome và truy cập: `chrome://extensions/`
 4. Bật **Developer mode** (*Chế độ dành cho nhà phát triển*) ở góc trên bên phải.
@@ -103,7 +103,7 @@ Sau đó mở `chrome://extensions/` → bật **Developer mode** → **Load unp
 ├── manifest.json                         # Chrome Extension Manifest V3
 ├── assets/icons/                         # Extension icons (16, 32, 48, 128px)
 ├── dist/
-│   └── vdict-study4-v1.4.0.zip           # Bản phát hành đóng gói sẵn
+│   └── vdict-study4-v1.4.1.zip           # Bản phát hành đóng gói sẵn
 ├── src/
 │   ├── shared/                           # constants, text-utils, csv-utils, storage, messaging
 │   ├── background/                       # service-worker, 3-tier cache, vdict-parser, adapters

@@ -7,3 +7,6 @@ Thumbs.db
 
 # Dependencies (project is zero-dependency)
 node_modules/
+
+# Chrome auto-generated DNR metadata
+_metadata/

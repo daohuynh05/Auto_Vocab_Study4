@@ -126,7 +126,8 @@ export async function fetchStudy4Meta({ forceRefresh = false, word = '' } = {}) 
   return { ok: true, ...cachedMeta };
 }
 
-async function postFlashcardOnce(entry, termListId, csrfToken) {
+async function postFlashcardOnce(entry, options, csrfToken) {
+  const { termListId = '', newListTitle = '', newListDescription = '' } = options;
   const formData = new FormData();
   const defText = Array.isArray(entry.definitions)
     ? entry.definitions.join('; ')
@@ -137,9 +138,15 @@ async function postFlashcardOnce(entry, termListId, csrfToken) {
   const exText = formatStudy4Examples(entry.examples || [], 10);
 
   formData.append('csrfmiddlewaretoken', csrfToken);
-  formData.append('term_list_title', '');
-  formData.append('term_list_description', '');
-  formData.append('term_list', String(termListId));
+  if (newListTitle) {
+    formData.append('term_list_title', sanitizeText(newListTitle));
+    formData.append('term_list_description', sanitizeText(newListDescription));
+    formData.append('term_list', '');
+  } else {
+    formData.append('term_list_title', '');
+    formData.append('term_list_description', '');
+    formData.append('term_list', String(termListId));
+  }
   formData.append('name', sanitizeText(entry.word || ''));
   formData.append('definition', defText);
   formData.append('part_of_speech', posText);
@@ -249,14 +256,14 @@ export async function directSaveToStudy4(entry, preferredListId = '') {
     };
   }
 
-  let result = await postFlashcardOnce(entry, targetListId, meta.csrfToken);
+  let result = await postFlashcardOnce(entry, { termListId: targetListId }, meta.csrfToken);
 
   // Automatic 1x CSRF refresh retry if Study4 returns 403
   if (!result.ok && result.retryCsrf) {
     cachedMeta = null;
     meta = await fetchStudy4Meta({ forceRefresh: true, word: entry.word });
     if (!meta.ok) return meta;
-    result = await postFlashcardOnce(entry, targetListId, meta.csrfToken);
+    result = await postFlashcardOnce(entry, { termListId: targetListId }, meta.csrfToken);
   }
 
   if (result.ok) {
@@ -267,4 +274,112 @@ export async function directSaveToStudy4(entry, preferredListId = '') {
     };
   }
   return result;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function batchSaveToStudy4(entries, options = {}, onItemSuccess = null) {
+  const validEntries = Array.isArray(entries) ? entries.filter((e) => e?.word) : [];
+  if (validEntries.length === 0) {
+    return {
+      ok: false,
+      error: { code: ERROR_CODES.VALIDATION_ERROR, message: 'Chưa chọn từ nào để đẩy lên Study4.' },
+    };
+  }
+
+  let meta = await fetchStudy4Meta({ forceRefresh: true, word: validEntries[0].word });
+  if (!meta.ok) return meta;
+
+  const newListTitle = sanitizeText(options.newListTitle || '');
+  const newListDescription = sanitizeText(options.newListDescription || '');
+  let targetListId = '';
+  let targetListName = newListTitle;
+
+  if (!newListTitle) {
+    const pref = String(options.termListId || '');
+    const found = meta.lists.find((l) => l.id === pref) || meta.lists[0];
+    if (!found) {
+      return {
+        ok: false,
+        error: {
+          code: ERROR_CODES.VALIDATION_ERROR,
+          message: 'Chưa có List từ trên Study4. Hãy nhập tên để tạo List mới.',
+        },
+      };
+    }
+    targetListId = found.id;
+    targetListName = found.name;
+  }
+
+  const succeeded = [];
+  const failed = [];
+
+  for (let i = 0; i < validEntries.length; i += 1) {
+    const entry = validEntries[i];
+    const creatingListNow = Boolean(newListTitle && !targetListId);
+    const postOpts = creatingListNow
+      ? { newListTitle, newListDescription }
+      : { termListId: targetListId };
+
+    let res = await postFlashcardOnce(entry, postOpts, meta.csrfToken);
+    if (!res.ok && res.retryCsrf) {
+      cachedMeta = null;
+      meta = await fetchStudy4Meta({ forceRefresh: true, word: entry.word });
+      if (!meta.ok) {
+        failed.push({ word: entry.word, error: meta.error });
+        break;
+      }
+      res = await postFlashcardOnce(entry, postOpts, meta.csrfToken);
+    }
+
+    if (res.ok) {
+      succeeded.push({ word: entry.word, id: res.id });
+      if (typeof onItemSuccess === 'function') {
+        await onItemSuccess(entry, { id: res.id, listName: targetListName });
+      }
+
+      // After first item created the new list, fetch its newly assigned term_list ID
+      if (creatingListNow && i < validEntries.length - 1) {
+        cachedMeta = null;
+        const refreshed = await fetchStudy4Meta({ forceRefresh: true, word: validEntries[i + 1].word });
+        if (refreshed.ok) {
+          meta = refreshed;
+          const match = refreshed.lists.find(
+            (l) => l.name.toLowerCase() === newListTitle.toLowerCase()
+          );
+          targetListId = match ? match.id : (refreshed.lists[0]?.id || '');
+        }
+        if (!targetListId) {
+          failed.push({
+            word: validEntries[i + 1].word,
+            error: {
+              code: ERROR_CODES.PARSE_ERROR,
+              message: `Đã tạo list "${newListTitle}" cho từ đầu tiên nhưng không lấy được ID list mới cho các từ tiếp theo.`,
+            },
+          });
+          break;
+        }
+      }
+    } else {
+      failed.push({ word: entry.word, error: res.error });
+      if (res.error?.code === ERROR_CODES.AUTH_REQUIRED) break;
+    }
+
+    if (i < validEntries.length - 1) {
+      await sleep(280);
+    }
+  }
+
+  return {
+    ok: succeeded.length > 0 && failed.length === 0,
+    partial: succeeded.length > 0 && failed.length > 0,
+    total: validEntries.length,
+    succeededCount: succeeded.length,
+    failedCount: failed.length,
+    listId: targetListId,
+    listName: targetListName,
+    failed,
+  };
 }

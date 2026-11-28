@@ -1,18 +1,11 @@
 import { MSG } from '../shared/constants.js';
-import { entryToSixColumnRow, triggerCsvDownload } from '../shared/csv-utils.js';
 import { sendRuntimeMessage } from '../shared/messaging.js';
 import { getGeminiApiKey, getHistory, getSettings, saveGeminiApiKey, saveSettings } from '../shared/storage.js';
+import { createHistoryController } from './options-history.js';
 
 const tabBtns = document.querySelectorAll('.tab-btn');
 const historyPanel = document.getElementById('tab-history');
 const settingsPanel = document.getElementById('tab-settings');
-const filterInput = document.getElementById('filterInput');
-const historyTbody = document.getElementById('historyTbody');
-const historyMeta = document.getElementById('historyMeta');
-const exportCsvBtn = document.getElementById('exportCsvBtn');
-const exportJsonBtn = document.getElementById('exportJsonBtn');
-const importJsonInput = document.getElementById('importJsonInput');
-const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 const settingsForm = document.getElementById('settingsForm');
 const cacheStatsText = document.getElementById('cacheStatsText');
 const clearCacheBtn = document.getElementById('clearCacheBtn');
@@ -24,8 +17,12 @@ const testGeminiKeyBtn = document.getElementById('testGeminiKeyBtn');
 const geminiTestStatus = document.getElementById('geminiTestStatus');
 const saveStatus = document.getElementById('saveStatus');
 
-let allHistory = [];
 let currentSettings = null;
+
+const historyCtrl = createHistoryController({
+  getSettingsRef: () => currentSettings,
+  onListsReloaded: () => loadStudy4Lists(true),
+});
 
 tabBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -36,75 +33,6 @@ tabBtns.forEach((btn) => {
     settingsPanel.classList.toggle('hidden', target !== 'settings');
   });
 });
-
-function getFilteredHistory() {
-  const q = filterInput.value.trim().toLowerCase();
-  if (!q) return allHistory;
-  return allHistory.filter((item) => {
-    const hay = [
-      item.word,
-      (item.definitions || []).join(' '),
-      item.phonetic,
-      item.note,
-      (item.pos || []).join(' '),
-    ]
-      .join(' ')
-      .toLowerCase();
-    return hay.includes(q);
-  });
-}
-
-function renderHistoryTable() {
-  const filtered = getFilteredHistory();
-  historyMeta.textContent = `Hiển thị ${filtered.length} / ${allHistory.length} từ vựng (CSV chuẩn 6 cột: Từ mới | Định Nghĩa | Ví dụ 1 | Ví dụ 2 | Phiên Âm | Ghi Chú)`;
-  historyTbody.innerHTML = '';
-
-  if (filtered.length === 0) {
-    historyTbody.innerHTML = '<tr><td colspan="7" class="empty-row">Chưa có từ vựng nào khớp bộ lọc.</td></tr>';
-    return;
-  }
-
-  const noteFormat = currentSettings?.csvNoteFormat || 'pos_and_note';
-
-  for (const item of filtered) {
-    const cols = entryToSixColumnRow(item, noteFormat);
-    const tr = document.createElement('tr');
-
-    cols.forEach((val, idx) => {
-      const td = document.createElement('td');
-      if (idx === 0) td.className = 'cell-word';
-      if (idx === 4) td.className = 'cell-ipa';
-      td.textContent = val;
-      tr.appendChild(td);
-    });
-
-    const actTd = document.createElement('td');
-    actTd.className = 'row-actions';
-
-    const s4Btn = document.createElement('button');
-    s4Btn.className = 'mini-btn';
-    s4Btn.textContent = '⚡ S4';
-    s4Btn.title = 'Gửi sang Study4';
-    s4Btn.addEventListener('click', async () => {
-      await sendRuntimeMessage(MSG.STUDY4_SEND_DRAFT, { draft: item, focusTab: true });
-    });
-
-    const delBtn = document.createElement('button');
-    delBtn.className = 'mini-btn del';
-    delBtn.textContent = 'Xóa';
-    delBtn.addEventListener('click', async () => {
-      const resp = await sendRuntimeMessage(MSG.DELETE_HISTORY_ITEM, { id: item.id, word: item.word });
-      if (resp?.ok) {
-        allHistory = resp.items;
-        renderHistoryTable();
-      }
-    });
-
-    actTd.append(s4Btn, delBtn);
-    tr.appendChild(actTd);
-    historyTbody.appendChild(tr);
-  }
-}
 
 function populateSettingsForm(settings) {
   settingsForm.elements.triggerMode.value = settings.triggerMode;
@@ -136,8 +64,11 @@ async function loadStudy4Lists(forceRefresh = false) {
   if (!resp?.ok || !Array.isArray(resp.lists) || resp.lists.length === 0) {
     const opt = document.createElement('option');
     opt.value = '';
-    opt.textContent = resp?.error?.code === 'AUTH_REQUIRED' ? 'Chưa đăng nhập Study4 trên Chrome' : 'Không tải được danh sách';
+    opt.textContent = resp?.error?.code === 'AUTH_REQUIRED'
+      ? 'Chưa đăng nhập Study4 trên Chrome'
+      : 'Không tải được danh sách';
     study4DefaultListSelect.appendChild(opt);
+    historyCtrl.populateBatchLists([], '');
     return;
   }
 
@@ -150,6 +81,7 @@ async function loadStudy4Lists(forceRefresh = false) {
   if (currentSettings.study4DefaultListId) {
     study4DefaultListSelect.value = currentSettings.study4DefaultListId;
   }
+  historyCtrl.populateBatchLists(resp.lists, currentSettings.study4DefaultListId);
 }
 
 async function init() {
@@ -159,57 +91,11 @@ async function init() {
     getGeminiApiKey(),
   ]);
   currentSettings = settings;
-  allHistory = history;
   geminiApiKeyInput.value = geminiKey || '';
   populateSettingsForm(currentSettings);
-  renderHistoryTable();
+  historyCtrl.setHistory(history);
   await Promise.all([refreshStats(), loadStudy4Lists(false)]);
 }
-
-filterInput.addEventListener('input', renderHistoryTable);
-
-exportCsvBtn.addEventListener('click', () => {
-  const rows = getFilteredHistory();
-  if (rows.length === 0) return;
-  triggerCsvDownload(rows, { noteFormat: currentSettings.csvNoteFormat });
-});
-
-exportJsonBtn.addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(allHistory, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `vdict-study4-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-
-importJsonInput.addEventListener('change', async () => {
-  const file = importJsonInput.files?.[0];
-  if (!file) return;
-  try {
-    const text = await file.text();
-    const parsed = JSON.parse(text);
-    const items = Array.isArray(parsed) ? parsed : parsed.items;
-    const resp = await sendRuntimeMessage(MSG.IMPORT_HISTORY, { items });
-    if (resp?.ok) {
-      allHistory = await getHistory();
-      renderHistoryTable();
-      historyMeta.textContent = `Đã khôi phục ${resp.imported} từ (tổng ${resp.total} từ).`;
-    }
-  } catch {
-    historyMeta.textContent = 'File JSON backup không hợp lệ.';
-  } finally {
-    importJsonInput.value = '';
-  }
-});
-
-clearHistoryBtn.addEventListener('click', async () => {
-  if (!confirm('Xóa toàn bộ lịch sử từ vựng? (Nên Backup JSON trước khi xóa)')) return;
-  await sendRuntimeMessage(MSG.CLEAR_HISTORY);
-  allHistory = [];
-  renderHistoryTable();
-});
 
 settingsForm.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -238,8 +124,7 @@ settingsForm.addEventListener('submit', async (e) => {
   });
 
   await saveGeminiApiKey(geminiApiKeyInput.value);
-
-  renderHistoryTable();
+  historyCtrl.render();
   saveStatus.textContent = '✓ Đã lưu cài đặt!';
   setTimeout(() => (saveStatus.textContent = ''), 2000);
 });

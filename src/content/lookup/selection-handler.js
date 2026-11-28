@@ -8,14 +8,15 @@
       this.onLookup = onLookup;
       this.debounceTimer = null;
       this.attached = false;
+      this.justDismissedPos = null;
     }
 
     attach() {
       if (this.attached) return;
       this.attached = true;
+      window.addEventListener('pointerdown', this.handleOutsideDown, { capture: true, passive: true });
       document.addEventListener('mouseup', this.handleMouseUp, { passive: true });
-      document.addEventListener('mousedown', this.handleMouseDown, { passive: true });
-      document.addEventListener('keydown', this.handleKeyDown, { passive: true });
+      document.addEventListener('keydown', this.handleKeyDown, { capture: true, passive: true });
     }
 
     isEditableTarget(target) {
@@ -31,15 +32,32 @@
       return event.altKey;
     }
 
-    handleMouseDown = (event) => {
-      if (this.popupUI.isEventInside(event)) return;
-      this.popupUI.hideAll();
+    handleOutsideDown = (event) => {
+      if (this.popupUI.isEventInside(event)) {
+        this.justDismissedPos = null;
+        return;
+      }
+      if (this.popupUI.isCardOpen() || this.popupUI.iconEl) {
+        this.popupUI.hideAll();
+        this.justDismissedPos = { x: event.clientX, y: event.clientY, t: Date.now() };
+      } else {
+        this.justDismissedPos = null;
+      }
     };
 
     handleMouseUp = (event) => {
       // Fail-fast #1: only left mouse button
       if (event.button !== 0) return;
       if (this.popupUI.isEventInside(event)) return;
+
+      // Skip re-opening popup if this was a simple outside click that just dismissed it
+      if (this.justDismissedPos) {
+        const dx = Math.abs(event.clientX - this.justDismissedPos.x);
+        const dy = Math.abs(event.clientY - this.justDismissedPos.y);
+        const dt = Date.now() - this.justDismissedPos.t;
+        this.justDismissedPos = null;
+        if (dx < 5 && dy < 5 && dt < 400) return;
+      }
 
       const settings = this.getSettings();
       // Fail-fast #2: disabled domain

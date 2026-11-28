@@ -24,6 +24,28 @@
     <main>
       <!-- TAB 1: HISTORY & CSV -->
       <section id="tab-history" class="panel">
+        <div class="filter-pills">
+          <button type="button" class="pill-btn active" data-filter="pending">Chờ đẩy S4 (<span id="countPending">0</span>)</button>
+          <button type="button" class="pill-btn" data-filter="synced">Đã đẩy S4 (<span id="countSynced">0</span>)</button>
+          <button type="button" class="pill-btn" data-filter="all">Tất cả (<span id="countAll">0</span>)</button>
+        </div>
+
+        <div id="batchBar" class="batch-bar hidden">
+          <div class="batch-left">
+            <strong id="selectedCountText">Đã chọn 0 từ</strong>
+            <select id="batchModeSelect">
+              <option value="existing">Đẩy vào List có sẵn</option>
+              <option value="new">+ Tạo List mới trên Study4</option>
+            </select>
+            <select id="batchListSelect"></select>
+            <input id="batchNewListInput" type="text" class="hidden" placeholder="Tên List mới (VD: ETS 2024 - Test 3)" />
+          </div>
+          <div class="batch-right">
+            <span id="batchStatusText" class="batch-status"></span>
+            <button type="button" id="batchPushBtn" class="btn-primary">⚡ Đẩy lên Study4</button>
+          </div>
+        </div>
+
         <div class="toolbar">
           <input id="filterInput" type="search" placeholder="Tìm theo từ, nghĩa, ghi chú..." />
           <div class="toolbar-actions">
@@ -41,12 +63,13 @@
           <table>
             <thead>
               <tr>
+                <th style="width:32px;"><input id="selectAllCheckbox" type="checkbox" title="Chọn tất cả" /></th>
                 <th>Từ mới</th>
-                <th>Định Nghĩa</th>
+                <th>Định Nghĩa <small style="font-weight:400;color:#64748b;">(click để sửa)</small></th>
                 <th>Ví dụ 1</th>
                 <th>Ví dụ 2</th>
                 <th>Phiên Âm</th>
-                <th>Ghi Chú</th>
+                <th>Ghi Chú <small style="font-weight:400;color:#64748b;">(click để sửa)</small></th>
                 <th>Thao tác</th>
               </tr>
             </thead>

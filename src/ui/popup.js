@@ -16,9 +16,14 @@ const toggleDomainBtn = document.getElementById('toggleDomainBtn');
 const recentList = document.getElementById('recentList');
 const openOptionsBtn = document.getElementById('openOptionsBtn');
 const exportCsvQuickBtn = document.getElementById('exportCsvQuickBtn');
+const pendingBar = document.getElementById('pendingBar');
+const pendingText = document.getElementById('pendingText');
+const quickPushPendingBtn = document.getElementById('quickPushPendingBtn');
+const reviewPendingBtn = document.getElementById('reviewPendingBtn');
 
 let currentSettings = null;
 let activeHostname = '';
+let pendingItems = [];
 
 async function init() {
   currentSettings = await getSettings();
@@ -83,6 +88,15 @@ function syncDomainButton() {
 
 async function renderRecent() {
   const history = await getHistory();
+  pendingItems = history.filter((item) => !item.syncedToStudy4);
+
+  if (pendingItems.length > 0) {
+    pendingBar.classList.remove('hidden');
+    pendingText.textContent = `📦 ${pendingItems.length} từ chờ đẩy S4`;
+  } else {
+    pendingBar.classList.add('hidden');
+  }
+
   recentList.innerHTML = '';
   if (history.length === 0) {
     recentList.innerHTML = '<div class="empty">Chưa có từ nào trong lịch sử.</div>';
@@ -266,6 +280,30 @@ toggleDomainBtn.addEventListener('click', async () => {
 });
 
 openOptionsBtn.addEventListener('click', () => chrome.runtime.openOptionsPage());
+reviewPendingBtn.addEventListener('click', () => chrome.runtime.openOptionsPage());
+
+quickPushPendingBtn.addEventListener('click', async () => {
+  if (pendingItems.length === 0) return;
+  quickPushPendingBtn.disabled = true;
+  quickPushPendingBtn.textContent = `Đang đẩy (${pendingItems.length})...`;
+  const resp = await sendRuntimeMessage(
+    MSG.STUDY4_BATCH_SAVE,
+    {
+      entries: pendingItems,
+      termListId: study4ListSelect.value || currentSettings.study4DefaultListId || '',
+    },
+    60000
+  );
+  quickPushPendingBtn.disabled = false;
+  if (resp?.ok) {
+    quickPushPendingBtn.textContent = '✓ Xong!';
+    await renderRecent();
+  } else {
+    pendingText.textContent = resp?.error?.message || `Đẩy ${resp?.succeededCount || 0}/${pendingItems.length} từ`;
+    quickPushPendingBtn.textContent = '⚡ Thử lại';
+    await renderRecent();
+  }
+});
 
 exportCsvQuickBtn.addEventListener('click', async () => {
   const history = await getHistory();

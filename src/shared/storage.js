@@ -56,6 +56,11 @@ function normalizeHistoryItem(entry, existing = null) {
     note: sanitizeText(entry.note ?? existing?.note ?? ''),
     source: entry.source || existing?.source || 'vdict',
     starred: Boolean(entry.starred ?? existing?.starred ?? false),
+    syncedToStudy4:
+      entry.syncedToStudy4 !== undefined
+        ? Boolean(entry.syncedToStudy4)
+        : Boolean(existing?.syncedToStudy4 ?? false),
+    study4ListName: sanitizeText(entry.study4ListName ?? existing?.study4ListName ?? ''),
     createdAt: existing?.createdAt || now,
     updatedAt: now,
   };
@@ -79,6 +84,21 @@ export function upsertHistoryItem(entry) {
     const capped = list.slice(0, 2000);
     await chrome.storage.local.set({ [STORAGE_KEYS.HISTORY]: capped });
     return normalized;
+  });
+}
+
+export function updateHistoryItem(idOrWord, patch = {}) {
+  return enqueueHistoryWrite(async () => {
+    const target = normalizeCacheKey(idOrWord);
+    const list = await getHistory();
+    const idx = list.findIndex(
+      (item) => item.id === idOrWord || normalizeCacheKey(item.word) === target
+    );
+    if (idx < 0) return null;
+    const updated = normalizeHistoryItem({ ...list[idx], ...patch }, list[idx]);
+    list[idx] = updated;
+    await chrome.storage.local.set({ [STORAGE_KEYS.HISTORY]: list });
+    return updated;
   });
 }
 

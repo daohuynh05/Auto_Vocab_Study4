@@ -9,6 +9,7 @@ import {
   getSettings,
   importHistoryItems,
   setStudy4Draft,
+  updateHistoryItem,
   upsertHistoryItem,
 } from '../shared/storage.js';
 import {
@@ -25,14 +26,32 @@ import {
   getCacheStats,
   setCachedEntry,
 } from './cache-manager.js';
-import { directSaveToStudy4, fetchStudy4Meta } from './study4-api.js';
+import { batchSaveToStudy4, directSaveToStudy4, fetchStudy4Meta } from './study4-api.js';
 
 const ALARM_CACHE_CLEANUP = 'vdict_daily_cache_cleanup';
 const registry = new AdapterRegistry();
 const inFlightRequests = new Map();
 
+async function refreshPendingBadge() {
+  try {
+    const history = await getHistory();
+    const pending = history.filter((item) => !item.syncedToStudy4).length;
+    await chrome.action.setBadgeText({ text: pending > 0 ? String(pending > 99 ? '99+' : pending) : '' });
+    if (pending > 0) {
+      await chrome.action.setBadgeBackgroundColor({ color: '#2563eb' });
+    }
+  } catch {
+    // Ignore badge errors in non-UI contexts
+  }
+}
+
 chrome.runtime.onInstalled.addListener(() => {
   chrome.alarms.create(ALARM_CACHE_CLEANUP, { periodInMinutes: 1440 });
+  refreshPendingBadge();
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  refreshPendingBadge();
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -166,7 +185,14 @@ async function routeMessage(message) {
 
     case MSG.SAVE_HISTORY: {
       const saved = await upsertHistoryItem(payload.entry);
+      await refreshPendingBadge();
       return { ok: Boolean(saved), item: saved };
+    }
+
+    case MSG.UPDATE_HISTORY_ITEM: {
+      const updated = await updateHistoryItem(payload.id || payload.word, payload.patch || {});
+      await refreshPendingBadge();
+      return { ok: Boolean(updated), item: updated };
     }
 
     case MSG.GET_HISTORY: {
@@ -176,16 +202,19 @@ async function routeMessage(message) {
 
     case MSG.DELETE_HISTORY_ITEM: {
       const items = await deleteHistoryItem(payload.id || payload.word);
+      await refreshPendingBadge();
       return { ok: true, items };
     }
 
     case MSG.CLEAR_HISTORY: {
       await clearHistory();
+      await refreshPendingBadge();
       return { ok: true, items: [] };
     }
 
     case MSG.IMPORT_HISTORY: {
       const stats = await importHistoryItems(payload.items);
+      await refreshPendingBadge();
       return { ok: true, ...stats };
     }
 
@@ -207,8 +236,34 @@ async function routeMessage(message) {
       const listId = payload.termListId || settings.study4DefaultListId || '';
       const res = await directSaveToStudy4(payload.entry, listId);
       if (res.ok) {
-        upsertHistoryItem(payload.entry).catch(() => {});
+        await upsertHistoryItem({
+          ...payload.entry,
+          syncedToStudy4: true,
+          study4ListName: res.listName || '',
+        });
+        await refreshPendingBadge();
       }
+      return res;
+    }
+
+    case MSG.STUDY4_BATCH_SAVE: {
+      const settings = await getSettings();
+      const res = await batchSaveToStudy4(
+        payload.entries || [],
+        {
+          termListId: payload.termListId || settings.study4DefaultListId || '',
+          newListTitle: payload.newListTitle || '',
+          newListDescription: payload.newListDescription || '',
+        },
+        async (entry, meta) => {
+          await upsertHistoryItem({
+            ...entry,
+            syncedToStudy4: true,
+            study4ListName: meta.listName || '',
+          });
+        }
+      );
+      await refreshPendingBadge();
       return res;
     }
 

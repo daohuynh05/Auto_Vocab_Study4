@@ -89,7 +89,11 @@
       'click',
       () => {
         const values = dom.readModalValues(modal);
-        if (values.word) utils.sendMessage('SAVE_HISTORY', { entry: values });
+        if (values.word) {
+          utils.sendMessage('SAVE_HISTORY', {
+            entry: { ...values, syncedToStudy4: true },
+          });
+        }
       },
       { passive: true }
     );

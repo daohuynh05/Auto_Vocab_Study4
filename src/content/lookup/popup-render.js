@@ -243,10 +243,11 @@
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
     saveBtn.className = 'vd-btn';
-    saveBtn.textContent = '☆ Lưu';
+    saveBtn.textContent = '☆ Lưu tạm';
+    saveBtn.title = 'Lưu vào bảng tạm / lịch sử (chưa đẩy lên Study4)';
     saveBtn.addEventListener('click', async () => {
       const ok = await onSaveHistory?.(getPayload());
-      saveBtn.textContent = ok ? '★ Đã lưu' : 'Lỗi lưu';
+      saveBtn.textContent = ok ? '★ Đã vào tạm' : 'Lỗi lưu';
     });
 
     const s4Btn = document.createElement('button');

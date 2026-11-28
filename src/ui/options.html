@@ -17,6 +17,7 @@
       </div>
       <nav class="tabs">
         <button class="tab-btn active" data-tab="history">Lịch sử & CSV 6 cột</button>
+        <button class="tab-btn" data-tab="exams">📝 Nhật ký Đề thi</button>
         <button class="tab-btn" data-tab="settings">Cài đặt</button>
       </nav>
     </header>
@@ -78,7 +79,34 @@
         </div>
       </section>
 
-      <!-- TAB 2: SETTINGS -->
+      <!-- TAB 2: EXAM LOGS & SPACED REPETITION REVIEW -->
+      <section id="tab-exams" class="panel hidden">
+        <div class="filter-pills" id="examFilterPills">
+          <button type="button" class="pill-btn active" data-exam-filter="due">🔔 Cần ôn hôm nay (<span id="examDueCount">0</span>)</button>
+          <button type="button" class="pill-btn" data-exam-filter="all">Tất cả đề (<span id="examAllCount">0</span>)</button>
+          <button type="button" class="pill-btn" data-exam-filter="full">Full Test</button>
+          <button type="button" class="pill-btn" data-exam-filter="p1">Part 1</button>
+          <button type="button" class="pill-btn" data-exam-filter="p2">Part 2</button>
+          <button type="button" class="pill-btn" data-exam-filter="p3">Part 3</button>
+          <button type="button" class="pill-btn" data-exam-filter="p4">Part 4</button>
+          <button type="button" class="pill-btn" data-exam-filter="p5">Part 5</button>
+          <button type="button" class="pill-btn" data-exam-filter="p6">Part 6</button>
+          <button type="button" class="pill-btn" data-exam-filter="p7">Part 7</button>
+        </div>
+        <div class="toolbar">
+          <input id="examSearchInput" type="search" placeholder="Tìm tên đề hoặc từ khóa trong Note lỗi sai (VD: đảo ngữ, Part 5)..." />
+          <div class="toolbar-actions">
+            <button id="exportExamsJsonBtn" class="btn-secondary">Backup Đề thi (JSON)</button>
+            <label class="btn-secondary file-label">
+              Khôi phục Đề thi
+              <input id="importExamsJsonInput" type="file" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+        <div id="examLogsContainer" class="exam-logs-list"></div>
+      </section>
+
+      <!-- TAB 3: SETTINGS -->
       <section id="tab-settings" class="panel hidden">
         <form id="settingsForm" class="settings-grid">
           <div class="card">
@@ -127,6 +155,14 @@
             <label class="check-field">
               <input type="checkbox" name="autoSaveHistory" />
               <span>Tự động lưu mọi từ vừa tra vào lịch sử</span>
+            </label>
+            <label class="check-field">
+              <input type="checkbox" name="autoLogStudy4Exams" />
+              <span>Tự động lưu link bài làm khi mở trang kết quả đề thi Study4</span>
+            </label>
+            <label class="check-field">
+              <input type="checkbox" name="enableExamReminder" />
+              <span>Nhắc ôn tập lỗi sai đề thi mỗi ngày (Chrome Notification, tối đa 1 lần/ngày)</span>
             </label>
             <label class="field">
               <span>Định dạng cột "Ghi Chú" khi xuất CSV 6 cột</span>

@@ -17,6 +17,12 @@
     <button id="openOptionsBtn" class="icon-btn" title="Quản lý lịch sử, CSV 6 cột & Cài đặt">⚙️</button>
   </header>
 
+  <nav class="mini-tabs">
+    <button id="tabDictBtn" class="mini-tab active" type="button">📖 Từ điển</button>
+    <button id="tabExamBtn" class="mini-tab" type="button">📝 Đề thi <span id="dueBadge" class="due-dot hidden">0</span></button>
+  </nav>
+
+  <div id="dictView">
   <section class="search-wrap">
     <input id="searchInput" type="text" placeholder="Nhập từ tiếng Anh để tra..." autocomplete="off" />
     <button id="searchBtn" class="btn-primary">Tra</button>
@@ -67,6 +73,16 @@
     </div>
     <div id="recentList" class="recent-list"></div>
   </section>
+  </div>
+
+  <div id="examView" class="exam-view hidden">
+    <div id="examDueSection" class="exam-due hidden"></div>
+    <div class="sec-hdr" style="padding:8px 12px 0;">
+      <span>Đề thi gần đây</span>
+      <button id="openExamLogBtn" class="link-btn">Mở toàn bộ ↗</button>
+    </div>
+    <div id="examList" class="exam-list"></div>
+  </div>
 
   <script type="module" src="popup.js"></script>
 </body>

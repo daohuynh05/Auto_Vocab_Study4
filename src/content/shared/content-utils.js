@@ -14,6 +14,8 @@
     csvNoteFormat: 'pos_and_note',
     cacheTtlDays: 7,
     enableFallbackAdapter: false,
+    autoLogStudy4Exams: true,
+    enableExamReminder: true,
     disabledDomains: ['docs.google.com'],
   };
 

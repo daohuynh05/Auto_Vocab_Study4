@@ -2,7 +2,7 @@
 
 ![Manifest V3](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-2563eb?style=flat-square)
 ![Zero Dependencies](https://img.shields.io/badge/Build-Zero--Build%20Vanilla%20JS-16a34a?style=flat-square)
-![Version](https://img.shields.io/badge/Version-v1.3.0-0f172a?style=flat-square)
+![Version](https://img.shields.io/badge/Version-v1.4.0-0f172a?style=flat-square)
 
 **VDict Study4** là Chrome Extension tra từ điển Anh – Việt siêu nhẹ (nguồn mặc định [VDict](https://vdict.com)), được thiết kế tối ưu cho luồng học tiếng Anh & chữa đề trên **Study4**: điền nhanh form **"Tạo flashcard"** chỉ với 1 click, trích xuất câu ngữ cảnh trong đề thi, và quản lý lịch sử xuất **CSV đúng 6 cột** chuẩn UTF-8 cho Excel / Google Sheets.
 
@@ -53,12 +53,18 @@
   ```
 - Hỗ trợ tìm kiếm, xóa từ, **Backup JSON** và **Khôi phục JSON** để đồng bộ khi đổi máy.
 
+### 4. Nhật ký Đề thi Study4, Note lỗi sai & Nhắc ôn tập hàng ngày (Mới ở v1.4.0)
+- **Tự lưu link bài làm & phân loại `Full Test` / `Part 1..7` / `Part 1, 2, 3`:** Mở trang kết quả bài thi trên Study4 là tự động ghi nhận link bài làm, chống trùng lặp theo `resultId`, tự đếm số lần thi từng loại (`1 Full · 2× Part 5 · 1× Part 1, 2, 3`).
+- **Ghi chú lỗi sai ngay khi chữa đề:** Nút **`📝 Note đề này`** gọn góc dưới-trái trang kết quả (tách biệt hoàn toàn với phần Từ điển), có dãy chọn `[Full] [P1..P7]`, nút `+ Mẫu lỗi sai` và auto-save.
+- **Nhắc ôn tập thông minh (Spaced Repetition: 1 → 3 → 7 → 14 ngày):** Tự nhắc nhẹ tối đa 1 lần/ngày qua Chrome Notification khi có bài đến hạn ôn; bấm **`✓ Đã xem lại`** tự dời sang mốc ôn tiếp theo.
+- **Tab độc lập `📝 Đề thi` (Action Popup) & `📝 Nhật ký Đề thi` (Options):** Lọc theo `Cần ôn hôm nay`, `Full Test`, `Part 1..7`, tìm kiếm theo từ khóa trong Note và Backup/Khôi phục JSON riêng.
+
 ---
 
 ## Cài đặt
 
 ### Cách 1: Tải bản phát hành `.zip` sẵn (Khuyên dùng)
-1. Tải file đóng gói sẵn tại: [**`dist/vdict-study4-v1.3.0.zip`**](dist/vdict-study4-v1.3.0.zip) *(hoặc mục **Releases** trên GitHub)*.
+1. Tải file đóng gói sẵn tại: [**`dist/vdict-study4-v1.4.0.zip`**](dist/vdict-study4-v1.4.0.zip) *(hoặc mục **Releases** trên GitHub)*.
 2. **Giải nén** file `.zip` ra một thư mục cố định trên máy (ví dụ `C:\Extensions\vdict-study4`).
 3. Mở Chrome và truy cập: `chrome://extensions/`
 4. Bật **Developer mode** (*Chế độ dành cho nhà phát triển*) ở góc trên bên phải.
@@ -97,7 +103,7 @@ Sau đó mở `chrome://extensions/` → bật **Developer mode** → **Load unp
 ├── manifest.json                         # Chrome Extension Manifest V3
 ├── assets/icons/                         # Extension icons (16, 32, 48, 128px)
 ├── dist/
-│   └── vdict-study4-v1.3.0.zip           # Bản phát hành đóng gói sẵn
+│   └── vdict-study4-v1.4.0.zip           # Bản phát hành đóng gói sẵn
 ├── src/
 │   ├── shared/                           # constants, text-utils, csv-utils, storage, messaging
 │   ├── background/                       # service-worker, 3-tier cache, vdict-parser, adapters

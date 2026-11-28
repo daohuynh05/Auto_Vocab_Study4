@@ -1,10 +1,12 @@
 import { MSG } from '../shared/constants.js';
 import { sendRuntimeMessage } from '../shared/messaging.js';
 import { getGeminiApiKey, getHistory, getSettings, saveGeminiApiKey, saveSettings } from '../shared/storage.js';
+import { createExamsController } from './options-exams.js';
 import { createHistoryController } from './options-history.js';
 
 const tabBtns = document.querySelectorAll('.tab-btn');
 const historyPanel = document.getElementById('tab-history');
+const examsPanel = document.getElementById('tab-exams');
 const settingsPanel = document.getElementById('tab-settings');
 const settingsForm = document.getElementById('settingsForm');
 const cacheStatsText = document.getElementById('cacheStatsText');
@@ -23,15 +25,17 @@ const historyCtrl = createHistoryController({
   getSettingsRef: () => currentSettings,
   onListsReloaded: () => loadStudy4Lists(true),
 });
+const examsCtrl = createExamsController();
+
+function switchTab(target) {
+  tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === target));
+  historyPanel.classList.toggle('hidden', target !== 'history');
+  examsPanel.classList.toggle('hidden', target !== 'exams');
+  settingsPanel.classList.toggle('hidden', target !== 'settings');
+}
 
 tabBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    tabBtns.forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    const target = btn.dataset.tab;
-    historyPanel.classList.toggle('hidden', target !== 'history');
-    settingsPanel.classList.toggle('hidden', target !== 'settings');
-  });
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
 function populateSettingsForm(settings) {
@@ -41,6 +45,8 @@ function populateSettingsForm(settings) {
   settingsForm.elements.enableOnInputs.checked = Boolean(settings.enableOnInputs);
   settingsForm.elements.study4AutoFillModal.checked = Boolean(settings.study4AutoFillModal);
   settingsForm.elements.autoSaveHistory.checked = Boolean(settings.autoSaveHistory);
+  settingsForm.elements.autoLogStudy4Exams.checked = Boolean(settings.autoLogStudy4Exams);
+  settingsForm.elements.enableExamReminder.checked = Boolean(settings.enableExamReminder);
   settingsForm.elements.csvNoteFormat.value = settings.csvNoteFormat;
   settingsForm.elements.ttsAccent.value = settings.ttsAccent;
   settingsForm.elements.geminiModel.value = settings.geminiModel || 'gemini-2.5-flash';
@@ -94,7 +100,8 @@ async function init() {
   geminiApiKeyInput.value = geminiKey || '';
   populateSettingsForm(currentSettings);
   historyCtrl.setHistory(history);
-  await Promise.all([refreshStats(), loadStudy4Lists(false)]);
+  if (location.hash === '#exams') switchTab('exams');
+  await Promise.all([refreshStats(), loadStudy4Lists(false), examsCtrl.init()]);
 }
 
 settingsForm.addEventListener('submit', async (e) => {
@@ -113,6 +120,8 @@ settingsForm.addEventListener('submit', async (e) => {
     study4AutoFillModal: fd.study4AutoFillModal.checked,
     study4DefaultListId: study4DefaultListSelect.value || currentSettings.study4DefaultListId || '',
     autoSaveHistory: fd.autoSaveHistory.checked,
+    autoLogStudy4Exams: fd.autoLogStudy4Exams.checked,
+    enableExamReminder: fd.enableExamReminder.checked,
     csvNoteFormat: fd.csvNoteFormat.value,
     ttsAccent: fd.ttsAccent.value,
     geminiModel: fd.geminiModel.value,

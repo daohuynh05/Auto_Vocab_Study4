@@ -1,5 +1,6 @@
 import { MSG } from '../shared/constants.js';
 import { triggerCsvDownload } from '../shared/csv-utils.js';
+import { isAttemptDue, summarizeTestAttempts } from '../shared/exam-storage.js';
 import { sendRuntimeMessage } from '../shared/messaging.js';
 import { getHistory, getSettings, saveSettings } from '../shared/storage.js';
 import { formatBilingualExample, formatStudy4CopyTemplate } from '../shared/text-utils.js';
@@ -20,6 +21,14 @@ const pendingBar = document.getElementById('pendingBar');
 const pendingText = document.getElementById('pendingText');
 const quickPushPendingBtn = document.getElementById('quickPushPendingBtn');
 const reviewPendingBtn = document.getElementById('reviewPendingBtn');
+const tabDictBtn = document.getElementById('tabDictBtn');
+const tabExamBtn = document.getElementById('tabExamBtn');
+const dictView = document.getElementById('dictView');
+const examView = document.getElementById('examView');
+const dueBadge = document.getElementById('dueBadge');
+const examDueSection = document.getElementById('examDueSection');
+const examList = document.getElementById('examList');
+const openExamLogBtn = document.getElementById('openExamLogBtn');
 
 let currentSettings = null;
 let activeHostname = '';
@@ -30,8 +39,104 @@ async function init() {
   triggerModeSelect.value = currentSettings.triggerMode;
   study4AutoToggle.checked = Boolean(currentSettings.study4AutoFillModal);
 
-  await Promise.all([initCurrentTabDomain(), loadStudy4Lists(false), renderRecent()]);
+  await Promise.all([
+    initCurrentTabDomain(),
+    loadStudy4Lists(false),
+    renderRecent(),
+    renderExamSummary(),
+  ]);
   searchInput.focus();
+}
+
+async function renderExamSummary() {
+  const resp = await sendRuntimeMessage(MSG.EXAM_GET_LOGS);
+  const logs = resp?.logs || [];
+  const dueItems = [];
+  for (const test of logs) {
+    for (const att of test.attempts || []) {
+      if (isAttemptDue(att)) dueItems.push({ test, att });
+    }
+  }
+
+  if (dueItems.length > 0) {
+    dueBadge.textContent = String(dueItems.length);
+    dueBadge.classList.remove('hidden');
+    examDueSection.classList.remove('hidden');
+    examDueSection.innerHTML = `<div class="exam-due-title">🔔 Cần ôn lại hôm nay (${dueItems.length})</div>`;
+    for (const { test, att } of dueItems.slice(0, 3)) {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;';
+      const lbl = document.createElement('span');
+      lbl.textContent = `${test.testTitle} (${att.partsLabel})`;
+      lbl.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;';
+      const doneBtn = document.createElement('button');
+      doneBtn.className = 'btn-ghost';
+      doneBtn.textContent = '✓ Đã ôn';
+      doneBtn.addEventListener('click', async () => {
+        await sendRuntimeMessage(MSG.EXAM_MARK_REVIEWED, {
+          testKey: test.testKey,
+          resultId: att.resultId,
+        });
+        renderExamSummary();
+      });
+      const openBtn = document.createElement('button');
+      openBtn.className = 'btn-ghost';
+      openBtn.textContent = '↗';
+      openBtn.title = 'Mở lại bài làm';
+      openBtn.addEventListener('click', () => chrome.tabs.create({ url: att.resultUrl }));
+      row.append(lbl, openBtn, doneBtn);
+      examDueSection.appendChild(row);
+    }
+  } else {
+    dueBadge.classList.add('hidden');
+    examDueSection.classList.add('hidden');
+  }
+
+  examList.innerHTML = '';
+  if (logs.length === 0) {
+    examList.innerHTML = '<div class="empty">Chưa có nhật ký đề thi Study4 nào. Mở trang kết quả bài thi trên Study4 để tự lưu!</div>';
+    return;
+  }
+
+  for (const test of logs.slice(0, 5)) {
+    const summary = summarizeTestAttempts(test.attempts);
+    const latest = test.attempts[0];
+    const card = document.createElement('div');
+    card.className = 'exam-card';
+
+    const title = document.createElement('div');
+    title.className = 'exam-card-title';
+    title.textContent = `${test.testTitle} (${summary.total} lần)`;
+
+    const chips = document.createElement('div');
+    chips.className = 'exam-chips';
+    for (const c of summary.chips) {
+      const span = document.createElement('span');
+      span.className = 'exam-chip';
+      span.textContent = c;
+      chips.appendChild(span);
+    }
+
+    card.append(title, chips);
+    if (latest?.note) {
+      const note = document.createElement('div');
+      note.className = 'exam-note-preview';
+      note.textContent = latest.note;
+      card.appendChild(note);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'exam-card-actions';
+    if (latest?.resultUrl) {
+      const linkBtn = document.createElement('button');
+      linkBtn.className = 'btn-ghost';
+      linkBtn.textContent = 'Mở bài gần nhất ↗';
+      linkBtn.addEventListener('click', () => chrome.tabs.create({ url: latest.resultUrl }));
+      actions.appendChild(linkBtn);
+    }
+    card.appendChild(actions);
+    examList.appendChild(card);
+  }
 }
 
 async function loadStudy4Lists(forceRefresh = false) {
@@ -277,6 +382,24 @@ toggleDomainBtn.addEventListener('click', async () => {
   else set.add(activeHostname);
   currentSettings = await saveSettings({ disabledDomains: Array.from(set) });
   syncDomainButton();
+});
+
+tabDictBtn.addEventListener('click', () => {
+  tabDictBtn.classList.add('active');
+  tabExamBtn.classList.remove('active');
+  dictView.classList.remove('hidden');
+  examView.classList.add('hidden');
+});
+
+tabExamBtn.addEventListener('click', () => {
+  tabExamBtn.classList.add('active');
+  tabDictBtn.classList.remove('active');
+  examView.classList.remove('hidden');
+  dictView.classList.add('hidden');
+});
+
+openExamLogBtn.addEventListener('click', () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('src/ui/options.html#exams') });
 });
 
 openOptionsBtn.addEventListener('click', () => chrome.runtime.openOptionsPage());

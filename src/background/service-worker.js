@@ -1,4 +1,12 @@
-import { ERROR_CODES, MSG } from '../shared/constants.js';
+import { ERROR_CODES, MSG, STORAGE_KEYS } from '../shared/constants.js';
+import {
+  deleteExamAttempt,
+  getDueExamAttempts,
+  getExamLogs,
+  importExamLogs,
+  markAttemptReviewed,
+  upsertExamAttempt,
+} from '../shared/exam-storage.js';
 import { sendTabMessage } from '../shared/messaging.js';
 import {
   clearHistory,
@@ -29,8 +37,35 @@ import {
 import { batchSaveToStudy4, directSaveToStudy4, fetchStudy4Meta } from './study4-api.js';
 
 const ALARM_CACHE_CLEANUP = 'vdict_daily_cache_cleanup';
+const ALARM_EXAM_REMINDER = 'vdict_exam_review_reminder';
+const NOTIF_EXAM_REVIEW = 'vdict_exam_review_notif';
 const registry = new AdapterRegistry();
 const inFlightRequests = new Map();
+
+async function checkAndNotifyExamReview() {
+  try {
+    const settings = await getSettings();
+    if (!settings.enableExamReminder) return;
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const meta = await chrome.storage.local.get(STORAGE_KEYS.EXAM_LAST_NOTIFIED);
+    if (meta[STORAGE_KEYS.EXAM_LAST_NOTIFIED] === todayStr) return;
+
+    const due = await getDueExamAttempts();
+    if (due.length === 0) return;
+
+    const first = due[0];
+    await chrome.notifications.create(NOTIF_EXAM_REVIEW, {
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('assets/icons/icon128.png'),
+      title: `📝 Có ${due.length} bài thi Study4 cần ôn lại hôm nay`,
+      message: `${first.testTitle} (${first.attempt.partsLabel})${due.length > 1 ? ` và ${due.length - 1} bài khác` : ''}. Click để xem lại Note lỗi sai!`,
+    });
+    await chrome.storage.local.set({ [STORAGE_KEYS.EXAM_LAST_NOTIFIED]: todayStr });
+  } catch {
+    // Ignore notification permission/context errors
+  }
+}
 
 async function refreshPendingBadge() {
   try {
@@ -47,16 +82,27 @@ async function refreshPendingBadge() {
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.alarms.create(ALARM_CACHE_CLEANUP, { periodInMinutes: 1440 });
+  chrome.alarms.create(ALARM_EXAM_REMINDER, { periodInMinutes: 60 });
   refreshPendingBadge();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   refreshPendingBadge();
+  checkAndNotifyExamReview();
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm?.name === ALARM_CACHE_CLEANUP) {
     cleanupCache().catch(() => {});
+  } else if (alarm?.name === ALARM_EXAM_REMINDER) {
+    checkAndNotifyExamReview();
+  }
+});
+
+chrome.notifications?.onClicked?.addListener((notifId) => {
+  if (notifId === NOTIF_EXAM_REVIEW) {
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/ui/options.html#exams') });
+    chrome.notifications.clear(notifId);
   }
 });
 
@@ -267,6 +313,34 @@ async function routeMessage(message) {
       return res;
     }
 
+    case MSG.EXAM_UPSERT_ATTEMPT: {
+      const saved = await upsertExamAttempt(payload);
+      return { ok: Boolean(saved), ...(saved || {}) };
+    }
+
+    case MSG.EXAM_GET_LOGS: {
+      const logs = await getExamLogs();
+      const due = await getDueExamAttempts();
+      return { ok: true, logs, dueCount: due.length };
+    }
+
+    case MSG.EXAM_MARK_REVIEWED: {
+      const att = await markAttemptReviewed(payload.testKey, payload.resultId, {
+        resetToTomorrow: Boolean(payload.resetToTomorrow),
+      });
+      return { ok: Boolean(att), attempt: att };
+    }
+
+    case MSG.EXAM_DELETE_ATTEMPT: {
+      const logs = await deleteExamAttempt(payload.testKey, payload.resultId);
+      return { ok: true, logs };
+    }
+
+    case MSG.EXAM_IMPORT_LOGS: {
+      const stats = await importExamLogs(payload.items);
+      return { ok: true, ...stats };
+    }
+
     case MSG.GEMINI_TEST_KEY: {
       const adapter = registry.adapters.get('gemini');
       try {
@@ -285,7 +359,11 @@ async function routeMessage(message) {
     }
 
     case MSG.OPEN_OPTIONS:
-      await chrome.runtime.openOptionsPage();
+      if (payload.hash) {
+        await chrome.tabs.create({ url: chrome.runtime.getURL(`src/ui/options.html#${payload.hash}`) });
+      } else {
+        await chrome.runtime.openOptionsPage();
+      }
       return { ok: true };
 
     case MSG.CLEAR_CACHE: {

@@ -11,12 +11,15 @@ export const MSG = Object.freeze({
   STUDY4_CLEAR_DRAFT: 'STUDY4_CLEAR_DRAFT',
   STUDY4_GET_LISTS: 'STUDY4_GET_LISTS',
   STUDY4_DIRECT_SAVE: 'STUDY4_DIRECT_SAVE',
+  GEMINI_TEST_KEY: 'GEMINI_TEST_KEY',
+  OPEN_OPTIONS: 'OPEN_OPTIONS',
   CLEAR_CACHE: 'CLEAR_CACHE',
   GET_STATS: 'GET_STATS',
 });
 
 export const STORAGE_KEYS = Object.freeze({
   SETTINGS: 'vdict_settings',
+  SECRETS: 'vdict_secrets',
   HISTORY: 'vdict_history',
   CACHE_INDEX: 'vdict_cache_index',
   CACHE_PREFIX: 'vdict_cache:',
@@ -30,6 +33,8 @@ export const ERROR_CODES = Object.freeze({
   HTTP_STATUS_ERROR: 'HTTP_STATUS_ERROR',
   NOT_FOUND: 'NOT_FOUND',
   PARSE_ERROR: 'PARSE_ERROR',
+  API_KEY_MISSING: 'API_KEY_MISSING',
+  RATE_LIMITED: 'RATE_LIMITED',
   AUTH_REQUIRED: 'AUTH_REQUIRED',
   CSRF_ERROR: 'CSRF_ERROR',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
@@ -54,6 +59,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   csvNoteFormat: 'pos_and_note', // 'pos_and_note' | 'note_only' | 'pos_only'
   cacheTtlDays: 7,
   enableFallbackAdapter: false,
+  geminiModel: 'gemini-2.5-flash',
+  enableGeminiForPhrases: true,
+  enableGeminiFallback: true,
   disabledDomains: ['docs.google.com'],
 });
 

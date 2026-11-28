@@ -44,6 +44,17 @@ export function createDictionaryEntry(partial = {}) {
         .slice(0, 10)
     : [];
 
+  const keyVocabulary = Array.isArray(partial.keyVocabulary)
+    ? partial.keyVocabulary
+        .map((kv) => ({
+          term: sanitizeText(kv?.term || ''),
+          meaning: sanitizeText(kv?.meaning || ''),
+          pos: sanitizeText(kv?.pos || 'PHRASE').toUpperCase().slice(0, 12),
+        }))
+        .filter((kv) => kv.term && kv.meaning)
+        .slice(0, 5)
+    : [];
+
   return {
     word: sanitizeText(partial.word || ''),
     phonetic: sanitizeText(partial.phonetic || ''),
@@ -51,6 +62,8 @@ export function createDictionaryEntry(partial = {}) {
     pos: posList,
     definitions,
     examples,
+    keyVocabulary,
+    queryType: partial.queryType || 'word',
     note: sanitizeText(partial.note || ''),
     source: partial.source || 'unknown',
     fetchedAt: partial.fetchedAt || Date.now(),

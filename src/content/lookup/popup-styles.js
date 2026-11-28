@@ -56,6 +56,7 @@
     }
     .vd-title-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
     .vd-word { font-size: 16px; font-weight: 700; color: #0f172a; word-break: break-word; }
+    .vd-word.is-long { font-size: 13px; line-height: 1.35; }
     .vd-ipa { font-size: 12px; color: #475569; font-family: ui-monospace, SFMono-Regular, monospace; }
     .vd-badge {
       font-size: 10px;
@@ -65,6 +66,36 @@
       background: #dbeafe;
       color: #1d4ed8;
     }
+    .vd-badge-ai {
+      background: #f3e8ff;
+      color: #7e22ce;
+    }
+    .vd-kv-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+    }
+    .vd-kv-info { flex: 1; min-width: 0; }
+    .vd-kv-term { font-weight: 700; color: #4c1d95; font-size: 12px; }
+    .vd-kv-meaning { color: #334155; font-size: 12px; }
+    .vd-kv-save {
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .vd-kv-save:hover { background: #1d4ed8; }
     .vd-hdr-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .vd-mini-btn {
       border: 1px solid #e2e8f0;

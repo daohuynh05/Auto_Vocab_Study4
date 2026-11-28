@@ -15,15 +15,31 @@ export function sanitizeText(value) {
     .trim();
 }
 
+export const MAX_QUERY_LENGTH = 500;
+
 export function normalizeQuery(raw) {
-  const cleaned = sanitizeText(raw)
-    .replace(EDGE_PUNCT_RE, '')
-    .trim();
-  if (!cleaned || cleaned.length > 80) return '';
-  if (!/[a-zA-Z]/.test(cleaned)) return '';
-  const wordCount = cleaned.split(/\s+/).length;
-  if (wordCount > 6) return '';
+  const base = sanitizeText(raw);
+  if (!base || base.length > MAX_QUERY_LENGTH) return '';
+  if (!/[a-zA-Z]/.test(base)) return '';
+
+  const roughWords = base.split(/\s+/).filter(Boolean);
+  const cleaned = roughWords.length <= 2
+    ? base.replace(EDGE_PUNCT_RE, '').trim()
+    : base.replace(/^[^a-zA-Z0-9"'(]+|[^a-zA-Z0-9.?!)"']+$/g, '').trim();
+
+  if (!cleaned || cleaned.length > MAX_QUERY_LENGTH || !/[a-zA-Z]/.test(cleaned)) return '';
   return cleaned;
+}
+
+export function classifyQuery(raw) {
+  const query = normalizeQuery(raw);
+  if (!query) return 'invalid';
+  const words = query.split(/\s+/).filter(Boolean);
+  const hasSentencePunct = /[.?!,;:]/.test(query);
+  if (words.length >= 3 || query.length > 35 || hasSentencePunct) {
+    return words.length >= 6 || /[.?!]$/.test(query) ? 'sentence' : 'phrase';
+  }
+  return 'word';
 }
 
 export function normalizeCacheKey(word) {

@@ -9,9 +9,16 @@
     titleWrap.className = 'vd-title-wrap';
 
     const wordEl = document.createElement('span');
-    wordEl.className = 'vd-word';
+    wordEl.className = entry.word && entry.word.length > 36 ? 'vd-word is-long' : 'vd-word';
     wordEl.textContent = entry.word;
     titleWrap.appendChild(wordEl);
+
+    if (entry.source === 'gemini') {
+      const aiBadge = document.createElement('span');
+      aiBadge.className = 'vd-badge vd-badge-ai';
+      aiBadge.textContent = '✨ Gemini';
+      titleWrap.appendChild(aiBadge);
+    }
 
     if (entry.phonetic) {
       const ipaEl = document.createElement('span');
@@ -145,6 +152,61 @@
     return sec;
   }
 
+  function renderKeyVocabSection(entry, onSendStudy4) {
+    const sec = document.createElement('div');
+    sec.innerHTML = '<div class="vd-sec-title"><span>Cụm từ đáng chú ý (1-click lưu Study4)</span></div>';
+    const list = document.createElement('div');
+    list.className = 'vd-list';
+
+    const sentenceTranslation = Array.isArray(entry.definitions) ? entry.definitions[0] || '' : '';
+
+    for (const kv of entry.keyVocabulary || []) {
+      const row = document.createElement('div');
+      row.className = 'vd-kv-row';
+
+      const info = document.createElement('div');
+      info.className = 'vd-kv-info';
+
+      const termEl = document.createElement('div');
+      termEl.className = 'vd-kv-term';
+      termEl.textContent = `${kv.term}${kv.pos ? ` (${kv.pos})` : ''}`;
+
+      const meanEl = document.createElement('div');
+      meanEl.className = 'vd-kv-meaning';
+      meanEl.textContent = kv.meaning;
+
+      info.append(termEl, meanEl);
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'vd-kv-save';
+      saveBtn.textContent = '⚡ +S4';
+      saveBtn.title = 'Lưu thẳng cụm từ này vào Study4 (kèm câu gốc làm Ví dụ 1)';
+      saveBtn.addEventListener('click', async () => {
+        saveBtn.disabled = true;
+        saveBtn.textContent = '...';
+        const phraseEntry = {
+          word: kv.term,
+          definitions: [kv.meaning],
+          pos: [kv.pos || 'PHRASE'],
+          phonetic: '',
+          examples: [{ en: entry.word, vi: sentenceTranslation }],
+          note: entry.note || '',
+          source: 'gemini',
+        };
+        const msg = await onSendStudy4?.(phraseEntry);
+        saveBtn.disabled = false;
+        saveBtn.textContent = msg && msg.startsWith('✓') ? '✓ Đã lưu' : (msg || 'Lỗi');
+      });
+
+      row.append(info, saveBtn);
+      list.appendChild(row);
+    }
+
+    sec.appendChild(list);
+    return sec;
+  }
+
   function renderContextBox(contextSentence, onInsert) {
     const ctxBox = document.createElement('div');
     ctxBox.className = 'vd-context-box';
@@ -243,7 +305,20 @@
     retryBtn.addEventListener('click', () => {
       onTriggerLookup?.(word, rect, contextSentence, { bypassCache: true });
     });
-    errBox.appendChild(retryBtn);
+
+    const actionRow = document.createElement('div');
+    actionRow.className = 'vd-suggestions';
+    actionRow.appendChild(retryBtn);
+
+    if (error?.code === 'API_KEY_MISSING' || (error?.code === 'AUTH_REQUIRED' && error?.adapter === 'gemini')) {
+      const optBtn = document.createElement('button');
+      optBtn.type = 'button';
+      optBtn.className = 'vd-btn vd-btn-primary';
+      optBtn.textContent = '⚙ Nhập Gemini API Key';
+      optBtn.addEventListener('click', () => ns.utils.sendMessage('OPEN_OPTIONS'));
+      actionRow.appendChild(optBtn);
+    }
+    errBox.appendChild(actionRow);
 
     if (Array.isArray(error?.attempts) && error.attempts.length > 0) {
       const details = document.createElement('details');
@@ -264,6 +339,7 @@
     renderHeader,
     renderDefinitionsSection,
     renderExamplesSection,
+    renderKeyVocabSection,
     renderContextBox,
     renderFooter,
     renderErrorBody,

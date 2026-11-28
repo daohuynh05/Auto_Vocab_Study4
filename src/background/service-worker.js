@@ -4,13 +4,19 @@ import {
   clearHistory,
   clearStudy4Draft,
   deleteHistoryItem,
+  getGeminiApiKey,
   getHistory,
   getSettings,
   importHistoryItems,
   setStudy4Draft,
   upsertHistoryItem,
 } from '../shared/storage.js';
-import { normalizeCacheKey, normalizeQuery, suggestBaseForms } from '../shared/text-utils.js';
+import {
+  classifyQuery,
+  normalizeCacheKey,
+  normalizeQuery,
+  suggestBaseForms,
+} from '../shared/text-utils.js';
 import { AdapterRegistry } from './adapters/adapter-registry.js';
 import {
   cleanupCache,
@@ -42,7 +48,7 @@ async function performLookup(rawWord, { skipHistory = false, bypassCache = false
       ok: false,
       error: {
         code: ERROR_CODES.INVALID_QUERY,
-        message: 'Từ khóa không hợp lệ (hãy chọn 1–6 từ tiếng Anh).',
+        message: 'Văn bản không hợp lệ (hãy chọn tối đa 500 ký tự tiếng Anh).',
         adapter: 'validator',
         status: null,
         detail: `Raw query: "${String(rawWord || '').slice(0, 40)}"`,
@@ -51,8 +57,9 @@ async function performLookup(rawWord, { skipHistory = false, bypassCache = false
     };
   }
 
+  const queryType = classifyQuery(query);
   const cacheKey = normalizeCacheKey(query);
-  const settings = await getSettings();
+  const [settings, geminiApiKey] = await Promise.all([getSettings(), getGeminiApiKey()]);
 
   if (!bypassCache) {
     const cached = await getCachedEntry(cacheKey);
@@ -71,7 +78,13 @@ async function performLookup(rawWord, { skipHistory = false, bypassCache = false
 
   const lookupPromise = (async () => {
     const result = await registry.lookupWithDiagnostics(query, {
+      queryType,
       enableFallback: settings.enableFallbackAdapter,
+      enableGeminiForPhrases: settings.enableGeminiForPhrases,
+      enableGeminiFallback: settings.enableGeminiFallback,
+      hasGeminiKey: Boolean(geminiApiKey),
+      geminiApiKey,
+      geminiModel: settings.geminiModel,
     });
 
     if (result.ok && result.entry) {
@@ -198,6 +211,27 @@ async function routeMessage(message) {
       }
       return res;
     }
+
+    case MSG.GEMINI_TEST_KEY: {
+      const adapter = registry.adapters.get('gemini');
+      try {
+        const entry = await adapter.lookup('in light of', {
+          apiKey: payload.apiKey,
+          model: payload.model || 'gemini-2.5-flash',
+          queryType: 'phrase',
+        });
+        return { ok: true, sample: entry.definitions?.[0] || 'OK' };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err?.toJSON ? err.toJSON() : { code: ERROR_CODES.INTERNAL_ERROR, message: err?.message },
+        };
+      }
+    }
+
+    case MSG.OPEN_OPTIONS:
+      await chrome.runtime.openOptionsPage();
+      return { ok: true };
 
     case MSG.CLEAR_CACHE: {
       const result = await clearAllCache();

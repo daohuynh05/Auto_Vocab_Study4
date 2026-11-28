@@ -28,10 +28,14 @@
   }
 
   function normalizeQuery(raw) {
-    const cleaned = sanitizeText(raw).replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, '').trim();
-    if (!cleaned || cleaned.length > 80) return '';
-    if (!/[a-zA-Z]/.test(cleaned)) return '';
-    if (cleaned.split(/\s+/).length > 6) return '';
+    const base = sanitizeText(raw);
+    if (!base || base.length > 500) return '';
+    if (!/[a-zA-Z]/.test(base)) return '';
+    const roughWords = base.split(/\s+/).filter(Boolean);
+    const cleaned = roughWords.length <= 2
+      ? base.replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, '').trim()
+      : base.replace(/^[^a-zA-Z0-9"'(]+|[^a-zA-Z0-9.?!)"']+$/g, '').trim();
+    if (!cleaned || cleaned.length > 500 || !/[a-zA-Z]/.test(cleaned)) return '';
     return cleaned;
   }
 

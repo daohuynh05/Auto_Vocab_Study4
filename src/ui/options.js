@@ -1,7 +1,7 @@
 import { MSG } from '../shared/constants.js';
 import { entryToSixColumnRow, triggerCsvDownload } from '../shared/csv-utils.js';
 import { sendRuntimeMessage } from '../shared/messaging.js';
-import { getHistory, getSettings, saveSettings } from '../shared/storage.js';
+import { getGeminiApiKey, getHistory, getSettings, saveGeminiApiKey, saveSettings } from '../shared/storage.js';
 
 const tabBtns = document.querySelectorAll('.tab-btn');
 const historyPanel = document.getElementById('tab-history');
@@ -18,6 +18,10 @@ const cacheStatsText = document.getElementById('cacheStatsText');
 const clearCacheBtn = document.getElementById('clearCacheBtn');
 const study4DefaultListSelect = document.getElementById('study4DefaultListSelect');
 const refreshStudy4ListsBtn = document.getElementById('refreshStudy4ListsBtn');
+const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+const toggleKeyVisBtn = document.getElementById('toggleKeyVisBtn');
+const testGeminiKeyBtn = document.getElementById('testGeminiKeyBtn');
+const geminiTestStatus = document.getElementById('geminiTestStatus');
 const saveStatus = document.getElementById('saveStatus');
 
 let allHistory = [];
@@ -111,6 +115,9 @@ function populateSettingsForm(settings) {
   settingsForm.elements.autoSaveHistory.checked = Boolean(settings.autoSaveHistory);
   settingsForm.elements.csvNoteFormat.value = settings.csvNoteFormat;
   settingsForm.elements.ttsAccent.value = settings.ttsAccent;
+  settingsForm.elements.geminiModel.value = settings.geminiModel || 'gemini-2.5-flash';
+  settingsForm.elements.enableGeminiForPhrases.checked = Boolean(settings.enableGeminiForPhrases);
+  settingsForm.elements.enableGeminiFallback.checked = Boolean(settings.enableGeminiFallback);
   settingsForm.elements.enableFallbackAdapter.checked = Boolean(settings.enableFallbackAdapter);
   settingsForm.elements.cacheTtlDays.value = settings.cacheTtlDays || 7;
   settingsForm.elements.disabledDomains.value = (settings.disabledDomains || []).join('\n');
@@ -146,7 +153,14 @@ async function loadStudy4Lists(forceRefresh = false) {
 }
 
 async function init() {
-  [currentSettings, allHistory] = await Promise.all([getSettings(), getHistory()]);
+  const [settings, history, geminiKey] = await Promise.all([
+    getSettings(),
+    getHistory(),
+    getGeminiApiKey(),
+  ]);
+  currentSettings = settings;
+  allHistory = history;
+  geminiApiKeyInput.value = geminiKey || '';
   populateSettingsForm(currentSettings);
   renderHistoryTable();
   await Promise.all([refreshStats(), loadStudy4Lists(false)]);
@@ -215,14 +229,53 @@ settingsForm.addEventListener('submit', async (e) => {
     autoSaveHistory: fd.autoSaveHistory.checked,
     csvNoteFormat: fd.csvNoteFormat.value,
     ttsAccent: fd.ttsAccent.value,
+    geminiModel: fd.geminiModel.value,
+    enableGeminiForPhrases: fd.enableGeminiForPhrases.checked,
+    enableGeminiFallback: fd.enableGeminiFallback.checked,
     enableFallbackAdapter: fd.enableFallbackAdapter.checked,
     cacheTtlDays: Math.max(1, Math.min(60, Number(fd.cacheTtlDays.value) || 7)),
     disabledDomains,
   });
 
+  await saveGeminiApiKey(geminiApiKeyInput.value);
+
   renderHistoryTable();
   saveStatus.textContent = '✓ Đã lưu cài đặt!';
   setTimeout(() => (saveStatus.textContent = ''), 2000);
+});
+
+toggleKeyVisBtn.addEventListener('click', () => {
+  geminiApiKeyInput.type = geminiApiKeyInput.type === 'password' ? 'text' : 'password';
+});
+
+testGeminiKeyBtn.addEventListener('click', async () => {
+  const key = geminiApiKeyInput.value.trim();
+  if (!key) {
+    geminiTestStatus.style.display = 'block';
+    geminiTestStatus.style.color = '#b91c1c';
+    geminiTestStatus.textContent = 'Hãy nhập Gemini API Key trước khi kiểm tra.';
+    return;
+  }
+  testGeminiKeyBtn.disabled = true;
+  testGeminiKeyBtn.textContent = 'Đang thử...';
+  geminiTestStatus.style.display = 'block';
+  geminiTestStatus.style.color = '#475569';
+  geminiTestStatus.textContent = 'Đang kết nối tới Gemini...';
+
+  const resp = await sendRuntimeMessage(MSG.GEMINI_TEST_KEY, {
+    apiKey: key,
+    model: settingsForm.elements.geminiModel.value,
+  });
+  testGeminiKeyBtn.disabled = false;
+  testGeminiKeyBtn.textContent = 'Test Key';
+
+  if (resp?.ok) {
+    geminiTestStatus.style.color = '#15803d';
+    geminiTestStatus.textContent = `✓ Kết nối thành công! (Thử dịch "in light of" → ${resp.sample})`;
+  } else {
+    geminiTestStatus.style.color = '#b91c1c';
+    geminiTestStatus.textContent = `✕ [${resp?.error?.code || 'ERROR'}] ${resp?.error?.message || 'Kiểm tra thất bại.'}`;
+  }
 });
 
 refreshStudy4ListsBtn.addEventListener('click', () => loadStudy4Lists(true));

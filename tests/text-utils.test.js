@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  classifyQuery,
   normalizeQuery,
   normalizePos,
   formatBilingualExample,
@@ -8,11 +9,19 @@ import {
   formatStudy4CopyTemplate,
 } from '../src/shared/text-utils.js';
 
-test('normalizeQuery strips edge punctuation and smart quotes', () => {
+test('normalizeQuery strips edge punctuation, smart quotes, and supports phrases/sentences up to 500 chars', () => {
   assert.equal(normalizeQuery('  “resilient,” '), 'resilient');
   assert.equal(normalizeQuery('don’t!'), "don't");
   assert.equal(normalizeQuery('12345'), '');
-  assert.equal(normalizeQuery('one two three four five six seven'), '');
+  assert.equal(normalizeQuery('in light of recent events'), 'in light of recent events');
+  assert.equal(normalizeQuery('a '.repeat(300)), '');
+});
+
+test('classifyQuery distinguishes word vs phrase vs sentence', () => {
+  assert.equal(classifyQuery('resilient'), 'word');
+  assert.equal(classifyQuery('client proof'), 'word');
+  assert.equal(classifyQuery('in light of'), 'phrase');
+  assert.equal(classifyQuery('The second employee checks each client proof.'), 'sentence');
 });
 
 test('normalizePos maps English and Vietnamese POS to Study4 short tags', () => {

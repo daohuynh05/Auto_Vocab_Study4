@@ -198,6 +198,9 @@
       if (entry.definitions.length > 0) {
         body.appendChild(r.renderDefinitionsSection(entry.definitions, this.selectedDefIdx));
       }
+      if (Array.isArray(entry.keyVocabulary) && entry.keyVocabulary.length > 0) {
+        body.appendChild(r.renderKeyVocabSection(entry, this.callbacks.onSendStudy4));
+      }
       if (entry.examples.length > 0) {
         body.appendChild(r.renderExamplesSection(entry.examples, this.selectedExIdx));
       }

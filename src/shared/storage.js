@@ -144,3 +144,16 @@ export async function getStudy4Draft() {
 export async function clearStudy4Draft() {
   await chrome.storage.local.remove(STORAGE_KEYS.STUDY4_DRAFT);
 }
+
+export async function getGeminiApiKey() {
+  const data = await chrome.storage.local.get(STORAGE_KEYS.SECRETS);
+  return sanitizeText(data[STORAGE_KEYS.SECRETS]?.geminiApiKey || '');
+}
+
+export async function saveGeminiApiKey(apiKey) {
+  const clean = sanitizeText(apiKey || '');
+  const data = await chrome.storage.local.get(STORAGE_KEYS.SECRETS);
+  const next = { ...(data[STORAGE_KEYS.SECRETS] || {}), geminiApiKey: clean };
+  await chrome.storage.local.set({ [STORAGE_KEYS.SECRETS]: next });
+  return clean;
+}

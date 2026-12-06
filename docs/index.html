@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VDict Study4 — Cài iOS Shortcut 1 Chạm</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --ok: #15803d;
+      --err: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 14px 48px;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .hero {
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      color: #fff;
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.22);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      margin-bottom: 10px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 22px; line-height: 1.25; }
+    .hero p { margin: 0 0 16px; font-size: 14px; opacity: 0.94; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn-install {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: #ffffff; color: #1d4ed8; font-weight: 700; font-size: 15px;
+      padding: 12px 18px; border-radius: 12px; text-decoration: none; border: none; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.15);
+    }
+    .btn-install:hover { background: #eff6ff; }
+    .btn-install.disabled { opacity: 0.7; pointer-events: none; }
+    .hero-note { font-size: 12px; opacity: 0.88; margin-top: 10px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .card p { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
+    .flow-pills {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      font-size: 12.5px; font-weight: 600; color: #1e40af;
+    }
+    .flow-pill { background: #eff6ff; border: 1px solid #bfdbfe; padding: 5px 10px; border-radius: 999px; }
+    .step-list { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+    .step {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+    .step-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 6px;
+    }
+    .step-title { font-weight: 700; font-size: 13.5px; }
+    .code-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 6px 0 0;
+    }
+    .copy-btn, .btn-primary, .btn-ghost {
+      border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; padding: 6px 10px;
+    }
+    .copy-btn { border: 1px solid #cbd5e1; background: #fff; color: #0f172a; white-space: nowrap; }
+    .copy-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .btn-primary { border: none; background: var(--primary); color: #fff; padding: 9px 14px; font-size: 13px; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-ghost { border: 1px solid #cbd5e1; background: #fff; color: #334155; padding: 8px 12px; font-size: 13px; }
+    .input-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input[type="text"], input[type="password"], input[type="url"] {
+      flex: 1; min-width: 200px; padding: 9px 12px; border: 1px solid #cbd5e1;
+      border-radius: 9px; font-size: 14px; font-family: inherit;
+    }
+    input:focus { outline: none; border-color: var(--primary); }
+    .status { font-size: 13px; font-weight: 600; margin-top: 8px; min-height: 20px; }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--err); }
+    ul.tips { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+    ul.tips li { margin-bottom: 6px; }
+    .footer { text-align: center; font-size: 12px; color: #64748b; }
+    .footer a { color: #2563eb; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <span class="badge">iOS Shortcuts · Gemini Flash · CSV 6 Cột</span>
+      <h1>VDict Study4 cho iPhone / iPad</h1>
+      <p>Bôi đen từ hoặc câu ở bất kỳ app nào → Share → Dịch &amp; giải thích ngữ pháp → 1 chạm lưu vào file CSV 6 cột chuẩn Study4 trên iCloud.</p>
+      <div class="cta-row">
+        <a id="installShortcutBtn" class="btn-install" href="#setup-guide">➕ Thêm Shortcut vào iPhone</a>
+      </div>
+      <div id="installHint" class="hero-note"></div>
+    </section>
+
+    <section class="card">
+      <h2>⚡ Flow siêu gọn (chỉ 6 Action)</h2>
+      <div class="flow-pills">
+        <span class="flow-pill">1. Chọn chữ → Share</span> →
+        <span class="flow-pill">2. Gọi Gemini Flash</span> →
+        <span class="flow-pill">3. Lấy 2 key JSON</span> →
+        <span class="flow-pill">4. Hiện kết quả</span> →
+        <span class="flow-pill">5. Lưu CSV / Copy</span>
+      </div>
+      <p style="margin-top:10px;">
+        Mẹo tối ưu: Gemini trả về đúng <strong>2 key</strong> (<code>display</code> để hiển thị đẹp sẵn &amp; <code>csvRow</code> đúng 6 cột), nên bạn <strong>không cần tách 7 biến thủ công</strong> trong app Phím tắt.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>🔑 Bước 0: Kiểm tra nhanh Gemini API Key</h2>
+      <p>Lấy key miễn phí tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, sau đó test nhanh ngay trên iPhone (key chỉ chạy cục bộ trên trình duyệt, không gửi đi đâu khác).</p>
+      <div class="input-row">
+        <input id="apiKeyInput" type="password" placeholder="Dán Gemini API Key (AIza...)" autocomplete="off" />
+        <button id="testKeyBtn" class="btn-primary" type="button">Test Key</button>
+      </div>
+      <div id="testStatus" class="status"></div>
+    </section>
+
+    <section class="card" id="setup-guide">
+      <h2>🛠️ Dựng Shortcut bản mẫu trong 2 phút (1 chạm Copy từng khối)</h2>
+      <p>Mở app <strong>Phím tắt (Shortcuts)</strong> → bấm <strong>+</strong> → bật <strong>Hiển thị trong Bảng chia sẻ</strong> (chỉ nhận <em>Văn bản</em>, nếu trống thì <em>Lấy bảng nhớ tạm</em>) → thêm đúng 6 tác vụ sau:</p>
+
+      <div class="step-list">
+        <div class="step">
+          <div class="step-hdr">
+            <span class="step-title">Action 1: Văn bản (Text) — Prompt chuẩn 2 key</span>
+            <button class="copy-btn" data-copy="promptText">📋 Copy Prompt</button>
+          </div>
+          <p>Dán đoạn sau rồi thay chữ <code>[INPUT]</code> bằng biến <strong>Đầu vào phím tắt</strong>:</p>
+          <pre id="promptText" class="code-box">Tra/dịch sang tiếng Việt cho người học TOEIC: "[INPUT]". Chỉ trả về JSON gồm đúng 2 key:
+- "display": trình bày ngắn gọn gồm từ, loại từ, IPA, nghĩa tiếng Việt, 1-2 ví dụ song ngữ, và 1 câu giải thích ngữ pháp.
+- "csvRow": đúng 1 dòng CSV 6 cột (Từ mới,Định Nghĩa,Ví dụ 1,Ví dụ 2,Phiên Âm,Ghi Chú), mỗi ô bọc trong dấu ngoặc kép "".</pre>
+        </div>
+
+        <div class="step">
+          <div class="step-hdr">
+            <span class="step-title">Action 2: Lấy nội dung của URL (POST Gemini)</span>
+            <button class="copy-btn" data-copy="geminiUrl">📋 Copy URL</button>
+          </div>
+          <pre id="geminiUrl" class="code-box">https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent</pre>
+          <p style="margin-top:8px;">
+            • <strong>Phương thức:</strong> <code>POST</code><br />
+            • <strong>Tiêu đề (Headers):</strong> <code>Content-Type</code> = <code>application/json</code> và <code>x-goog-api-key</code> = <em>API Key của bạn</em><br />
+            • <strong>Nội dung yêu cầu (JSON):</strong> <code>contents</code> → 1 Từ điển <code>parts</code> → 1 Từ điển <code>text</code> = <em>[Văn bản ở Action 1]</em>; và <code>generationConfig</code> → <code>responseMimeType</code> = <code>application/json</code>, <code>thinkingConfig.thinkingBudget</code> = <code>0</code>.
+          </p>
+        </div>
+
+        <div class="step">
+          <div class="step-hdr">
+            <span class="step-title">Action 3 &amp; 4: Đọc JSON trả về</span>
+            <button class="copy-btn" data-copy="jsonPath">📋 Copy Key Path</button>
+          </div>
+          <p>• <strong>Action 3:</strong> <em>Lấy giá trị từ điển (Get Dictionary Value)</em> từ Action 2 với khóa:</p>
+          <pre id="jsonPath" class="code-box">candidates.1.content.parts.1.text</pre>
+          <p style="margin-top:6px;">• <strong>Action 4:</strong> <em>Lấy từ điển từ đầu vào (Get Dictionary from Input)</em>.</p>
+        </div>
+
+        <div class="step">
+          <div class="step-hdr">
+            <span class="step-title">Action 5 &amp; 6: Hiển thị &amp; Lưu CSV 6 cột</span>
+            <button class="copy-btn" data-copy="csvHeader">📋 Copy Header CSV</button>
+          </div>
+          <p>
+            • <strong>Action 5:</strong> <em>Chọn từ Menu</em> với Lời nhắc = khóa <code>display</code> của Action 4. Tạo 3 mục: <strong>Lưu CSV (iCloud)</strong>, <strong>Copy kết quả</strong>, <strong>Đóng</strong>.<br />
+            • <strong>Action 6:</strong> Trong mục <em>Lưu CSV</em>, thêm <em>Nối thêm vào tệp văn bản (Append to Text File)</em> → nội dung là khóa <code>csvRow</code> → lưu vào <code>study4-vocab.csv</code> trên iCloud Drive.
+          </p>
+          <pre id="csvHeader" class="code-box">Từ mới,Định Nghĩa,Ví dụ 1,Ví dụ 2,Phiên Âm,Ghi Chú</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🔗 Gắn iCloud Link để chia sẻ 1 chạm cho máy khác</h2>
+      <p>Sau khi dựng xong trên iPhone, vào <strong>(i) → Thiết lập → Câu hỏi khi nhập</strong> để hỏi dán <code>x-goog-api-key</code>, rồi bấm <strong>Chia sẻ → Sao chép liên kết iCloud</strong> và dán vào đây để tạo link cài 1 chạm:</p>
+      <div class="input-row">
+        <input id="icloudInput" type="url" placeholder="https://www.icloud.com/shortcuts/..." />
+        <button id="genShareBtn" class="btn-primary" type="button">Tạo link cài 1 chạm</button>
+      </div>
+      <div id="shareResult" class="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>💡 Mẹo dùng siêu nhanh trên iPhone</h2>
+      <ul class="tips">
+        <li><strong>Dùng trên Safari / App đọc báo:</strong> Bôi đen từ/câu → bấm <strong>Chia sẻ</strong> → chọn <strong>VDict Study4</strong>.</li>
+        <li><strong>Gõ 2 lần mặt lưng (Back Tap):</strong> Vào <em>Cài đặt → Trợ năng → Cảm ứng → Chạm vào mặt sau</em> → gán cho shortcut này. Lúc đọc chỉ cần Copy chữ rồi gõ 2 cái sau lưng máy là hiện nghĩa ngay!</li>
+      </ul>
+    </section>
+
+    <div class="footer">
+      Mã nguồn mở tại <a href="https://github.com/daohuynh05/Auto_Vocab_Study4" target="_blank" rel="noopener">github.com/daohuynh05/Auto_Vocab_Study4</a>
+    </div>
+  </div>
+
+  <script>
+    // Sau khi bạn tạo Shortcut trên iPhone và copy iCloud Link, dán vào biến dưới đây:
+    const DEFAULT_ICLOUD_SHORTCUT_URL = '';
+
+    const params = new URLSearchParams(location.search);
+    const activeIcloudUrl = params.get('icloud') || DEFAULT_ICLOUD_SHORTCUT_URL;
+    const installBtn = document.getElementById('installShortcutBtn');
+    const installHint = document.getElementById('installHint');
+
+    if (activeIcloudUrl && /^https:\/\/www\.icloud\.com\/shortcuts\//i.test(activeIcloudUrl)) {
+      installBtn.href = activeIcloudUrl;
+      installBtn.textContent = '➕ Cài Shortcut 1 chạm vào iPhone';
+      installHint.textContent = 'Mở bằng Safari trên iPhone để thêm trực tiếp vào ứng dụng Phím tắt.';
+    } else {
+      installBtn.href = '#setup-guide';
+      installBtn.textContent = '🛠️ Xem hướng dẫn dựng nhanh 6 bước';
+      installHint.textContent = 'Apple yêu cầu link iCloud để cài 1 chạm — hãy dựng 1 lần theo 6 bước dưới rồi gắn iCloud Link.';
+    }
+
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const target = document.getElementById(btn.dataset.copy);
+        if (!target) return;
+        try {
+          await navigator.clipboard.writeText(target.textContent);
+          const old = btn.textContent;
+          btn.textContent = '✓ Đã copy';
+          setTimeout(() => (btn.textContent = old), 1200);
+        } catch {
+          btn.textContent = 'Hãy copy thủ công';
+        }
+      });
+    });
+
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const testKeyBtn = document.getElementById('testKeyBtn');
+    const testStatus = document.getElementById('testStatus');
+
+    testKeyBtn.addEventListener('click', async () => {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        testStatus.className = 'status err';
+        testStatus.textContent = 'Hãy dán Gemini API Key trước.';
+        return;
+      }
+      testKeyBtn.disabled = true;
+      testStatus.className = 'status';
+      testStatus.textContent = 'Đang kiểm tra kết nối Gemini...';
+      try {
+        const res = await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: 'Dịch ngắn gọn sang tiếng Việt: "in light of"' }] }],
+              generationConfig: { maxOutputTokens: 40, thinkingConfig: { thinkingBudget: 0 } },
+            }),
+          }
+        );
+        const data = await res.json();
+        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (res.ok && txt) {
+          testStatus.className = 'status ok';
+          testStatus.textContent = `✓ Key hoạt động tốt! (Thử "in light of" → ${txt.trim()})`;
+        } else {
+          testStatus.className = 'status err';
+          testStatus.textContent = `✕ Lỗi HTTP ${res.status}: ${data?.error?.message || 'Key không hợp lệ.'}`;
+        }
+      } catch (err) {
+        testStatus.className = 'status err';
+        testStatus.textContent = `✕ Lỗi mạng: ${err.message}`;
+      } finally {
+        testKeyBtn.disabled = false;
+      }
+    });
+
+    const icloudInput = document.getElementById('icloudInput');
+    const genShareBtn = document.getElementById('genShareBtn');
+    const shareResult = document.getElementById('shareResult');
+
+    genShareBtn.addEventListener('click', async () => {
+      const url = icloudInput.value.trim();
+      if (!/^https:\/\/www\.icloud\.com\/shortcuts\//i.test(url)) {
+        shareResult.className = 'status err';
+        shareResult.textContent = 'Link phải bắt đầu bằng https://www.icloud.com/shortcuts/...';
+        return;
+      }
+      const shareUrl = `${location.origin}${location.pathname}?icloud=${encodeURIComponent(url)}`;
+      installBtn.href = url;
+      installBtn.textContent = '➕ Cài Shortcut 1 chạm vào iPhone';
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        shareResult.className = 'status ok';
+        shareResult.textContent = `✓ Đã copy link trang cài 1 chạm: ${shareUrl}`;
+      } catch {
+        shareResult.className = 'status ok';
+        shareResult.textContent = shareUrl;
+      }
+    });
+  </script>
+</body>
+</html>

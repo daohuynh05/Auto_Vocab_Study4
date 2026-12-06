@@ -112,6 +112,43 @@
       card.style.top = `${Math.round(top)}px`;
     }
 
+    attachDrag(card) {
+      const header = card.querySelector('.vd-header');
+      if (!header || header.dataset.vdDragBound) return;
+      header.dataset.vdDragBound = '1';
+      header.title = 'Kéo để di chuyển khung dịch';
+
+      let dragState = null;
+      header.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        const rect = card.getBoundingClientRect();
+        dragState = {
+          startX: e.clientX,
+          startY: e.clientY,
+          origLeft: rect.left,
+          origTop: rect.top,
+        };
+        header.setPointerCapture(e.pointerId);
+      });
+
+      header.addEventListener('pointermove', (e) => {
+        if (!dragState) return;
+        const rect = card.getBoundingClientRect();
+        const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+        const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+        const nextLeft = Math.min(Math.max(dragState.origLeft + (e.clientX - dragState.startX), 8), maxLeft);
+        const nextTop = Math.min(Math.max(dragState.origTop + (e.clientY - dragState.startY), 8), maxTop);
+        card.style.left = `${Math.round(nextLeft)}px`;
+        card.style.top = `${Math.round(nextTop)}px`;
+      });
+
+      const stopDrag = () => {
+        dragState = null;
+      };
+      header.addEventListener('pointerup', stopDrag);
+      header.addEventListener('pointercancel', stopDrag);
+    }
+
     showLoading(word, rect) {
       this.ensureMounted();
       this.hideAll();
@@ -137,6 +174,7 @@
       card.addEventListener('mousedown', (e) => e.stopPropagation());
 
       this.positionCard(card, rect);
+      this.attachDrag(card);
       this.shadow.appendChild(card);
       this.cardEl = card;
     }
@@ -173,6 +211,7 @@
 
       this.renderCardContent(card, settings, fallbackWarnings);
       this.positionCard(card, rect);
+      this.attachDrag(card);
       this.shadow.appendChild(card);
       this.cardEl = card;
     }
@@ -233,6 +272,7 @@
           onSendStudy4: this.callbacks.onSendStudy4,
         })
       );
+      this.attachDrag(card);
     }
 
     showError(word, error, rect, contextSentence) {
@@ -259,6 +299,7 @@
 
       card.append(header, body);
       this.positionCard(card, rect);
+      this.attachDrag(card);
       this.shadow.appendChild(card);
       this.cardEl = card;
     }

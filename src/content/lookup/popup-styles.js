@@ -53,7 +53,10 @@
       padding: 10px 12px;
       background: #f8fafc;
       border-bottom: 1px solid #e2e8f0;
+      cursor: grab;
+      user-select: none;
     }
+    .vd-header:active { cursor: grabbing; }
     .vd-title-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
     .vd-word { font-size: 16px; font-weight: 700; color: #0f172a; word-break: break-word; }
     .vd-word.is-long { font-size: 13px; line-height: 1.35; }

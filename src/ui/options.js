@@ -17,11 +17,52 @@ const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
 const toggleKeyVisBtn = document.getElementById('toggleKeyVisBtn');
 const testGeminiKeyBtn = document.getElementById('testGeminiKeyBtn');
 const loadModelsBtn = document.getElementById('loadModelsBtn');
-const geminiModelDatalist = document.getElementById('geminiModelDatalist');
+const geminiModelSelect = document.getElementById('geminiModelSelect');
+const geminiCustomModelInput = document.getElementById('geminiCustomModelInput');
 const geminiTestStatus = document.getElementById('geminiTestStatus');
+
+const DEFAULT_GEMINI_MODELS = [
+  { id: 'gemini-3.8-flash', displayName: 'gemini-3.8-flash' },
+  { id: 'gemini-3.6-flash', displayName: 'gemini-3.6-flash' },
+  { id: 'gemini-3.5-flash-lite', displayName: 'gemini-3.5-flash-lite' },
+  { id: 'gemini-2.5-flash', displayName: 'gemini-2.5-flash' },
+];
+
+function getActiveGeminiModel() {
+  if (geminiModelSelect.value === '__custom__') {
+    return geminiCustomModelInput.value.trim() || 'gemini-3.8-flash';
+  }
+  return geminiModelSelect.value || 'gemini-3.8-flash';
+}
+
+function renderGeminiModelOptions(models, selectedModel) {
+  const list = Array.isArray(models) && models.length > 0 ? models : DEFAULT_GEMINI_MODELS;
+  geminiModelSelect.innerHTML = '';
+  for (const m of list) {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = m.id;
+    geminiModelSelect.appendChild(opt);
+  }
+  const customOpt = document.createElement('option');
+  customOpt.value = '__custom__';
+  customOpt.textContent = '✏️ Tự nhập tên model khác...';
+  geminiModelSelect.appendChild(customOpt);
+
+  const target = selectedModel || 'gemini-3.8-flash';
+  if (list.some((m) => m.id === target)) {
+    geminiModelSelect.value = target;
+    geminiCustomModelInput.classList.add('hidden');
+  } else {
+    geminiModelSelect.value = '__custom__';
+    geminiCustomModelInput.value = target;
+    geminiCustomModelInput.classList.remove('hidden');
+  }
+}
 const saveStatus = document.getElementById('saveStatus');
 
 let currentSettings = null;
+let cachedGeminiModels = DEFAULT_GEMINI_MODELS;
 
 const historyCtrl = createHistoryController({
   getSettingsRef: () => currentSettings,
@@ -51,7 +92,7 @@ function populateSettingsForm(settings) {
   settingsForm.elements.enableExamReminder.checked = Boolean(settings.enableExamReminder);
   settingsForm.elements.csvNoteFormat.value = settings.csvNoteFormat;
   settingsForm.elements.ttsAccent.value = settings.ttsAccent;
-  settingsForm.elements.geminiModel.value = settings.geminiModel || 'gemini-3.8-flash';
+  renderGeminiModelOptions(cachedGeminiModels, settings.geminiModel || 'gemini-3.8-flash');
   settingsForm.elements.geminiFallbackModels.value =
     settings.geminiFallbackModels ?? 'gemini-3.6-flash, gemini-3.5-flash-lite';
   settingsForm.elements.enableGeminiForPhrases.checked = Boolean(settings.enableGeminiForPhrases);
@@ -98,12 +139,16 @@ async function loadStudy4Lists(forceRefresh = false) {
 }
 
 async function init() {
-  const [settings, history, geminiKey] = await Promise.all([
+  const [settings, history, geminiKey, cachedData] = await Promise.all([
     getSettings(),
     getHistory(),
     getGeminiApiKey(),
+    chrome.storage.local.get('vdict_gemini_models_cache').catch(() => ({})),
   ]);
   currentSettings = settings;
+  if (Array.isArray(cachedData?.vdict_gemini_models_cache) && cachedData.vdict_gemini_models_cache.length > 0) {
+    cachedGeminiModels = cachedData.vdict_gemini_models_cache;
+  }
   geminiApiKeyInput.value = geminiKey || '';
   populateSettingsForm(currentSettings);
   historyCtrl.setHistory(history);
@@ -131,7 +176,7 @@ settingsForm.addEventListener('submit', async (e) => {
     enableExamReminder: fd.enableExamReminder.checked,
     csvNoteFormat: fd.csvNoteFormat.value,
     ttsAccent: fd.ttsAccent.value,
-    geminiModel: fd.geminiModel.value.trim() || 'gemini-3.8-flash',
+    geminiModel: getActiveGeminiModel(),
     geminiFallbackModels: fd.geminiFallbackModels.value.trim(),
     enableGeminiForPhrases: fd.enableGeminiForPhrases.checked,
     enableGeminiFallback: fd.enableGeminiFallback.checked,
@@ -167,7 +212,7 @@ testGeminiKeyBtn.addEventListener('click', async () => {
 
   const resp = await sendRuntimeMessage(MSG.GEMINI_TEST_KEY, {
     apiKey: key,
-    model: settingsForm.elements.geminiModel.value.trim() || 'gemini-3.8-flash',
+    model: getActiveGeminiModel(),
     fallbackModels: settingsForm.elements.geminiFallbackModels.value.trim(),
   });
   testGeminiKeyBtn.disabled = false;
@@ -182,6 +227,12 @@ testGeminiKeyBtn.addEventListener('click', async () => {
   }
 });
 
+geminiModelSelect.addEventListener('change', () => {
+  const isCustom = geminiModelSelect.value === '__custom__';
+  geminiCustomModelInput.classList.toggle('hidden', !isCustom);
+  if (isCustom) geminiCustomModelInput.focus();
+});
+
 loadModelsBtn.addEventListener('click', async () => {
   const key = geminiApiKeyInput.value.trim();
   if (!key) {
@@ -194,22 +245,20 @@ loadModelsBtn.addEventListener('click', async () => {
   loadModelsBtn.textContent = 'Đang tải...';
   geminiTestStatus.style.display = 'block';
   geminiTestStatus.style.color = '#475569';
-  geminiTestStatus.textContent = 'Đang lấy danh sách model trực tiếp từ Google API...';
+  geminiTestStatus.textContent = 'Đang lấy danh sách model văn bản từ Google API...';
 
   const resp = await sendRuntimeMessage(MSG.GEMINI_LIST_MODELS, { apiKey: key });
   loadModelsBtn.disabled = false;
   loadModelsBtn.textContent = '↻ Tải Model';
 
   if (resp?.ok && Array.isArray(resp.models) && resp.models.length > 0) {
-    geminiModelDatalist.innerHTML = '';
-    for (const m of resp.models) {
-      const opt = document.createElement('option');
-      opt.value = m.id;
-      opt.label = m.displayName;
-      geminiModelDatalist.appendChild(opt);
-    }
+    cachedGeminiModels = resp.models;
+    chrome.storage.local.set({ vdict_gemini_models_cache: resp.models }).catch(() => {});
+    const prevModel = getActiveGeminiModel();
+    const keepPrev = resp.models.some((m) => m.id === prevModel);
+    renderGeminiModelOptions(resp.models, keepPrev ? prevModel : resp.models[0].id);
     geminiTestStatus.style.color = '#15803d';
-    geminiTestStatus.textContent = `✓ Đã tải ${resp.models.length} model từ Google (VD: ${resp.models.slice(0, 3).map((m) => m.id).join(', ')}). Click ô Model để chọn!`;
+    geminiTestStatus.textContent = `✓ Đã nạp ${resp.models.length} model văn bản vào ô chọn!`;
   } else {
     geminiTestStatus.style.color = '#b91c1c';
     geminiTestStatus.textContent = `✕ Không tải được model: ${resp?.error?.message || 'Lỗi kết nối.'}`;

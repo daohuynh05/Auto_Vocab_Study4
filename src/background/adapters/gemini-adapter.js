@@ -210,12 +210,14 @@ export async function listAvailableGeminiModels(apiKey) {
       };
     }
 
+    const NON_TEXT_MODEL_RE = /omni|image|tts|audio|live|video|veo|robotics|computer-use|embedding|aqa|deep-research/i;
     const models = (json.models || [])
       .filter(
         (m) =>
           Array.isArray(m.supportedGenerationMethods) &&
           m.supportedGenerationMethods.includes('generateContent') &&
-          /^models\/gemini-/i.test(m.name || '')
+          /^models\/gemini-/i.test(m.name || '') &&
+          !NON_TEXT_MODEL_RE.test(m.name || '')
       )
       .map((m) => ({
         id: m.name.replace(/^models\//i, ''),

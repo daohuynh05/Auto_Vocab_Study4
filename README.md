@@ -2,7 +2,7 @@
 
 ![Manifest V3](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-2563eb?style=flat-square)
 ![Zero Dependencies](https://img.shields.io/badge/Build-Zero--Build%20Vanilla%20JS-16a34a?style=flat-square)
-![Version](https://img.shields.io/badge/Version-v1.4.1-0f172a?style=flat-square)
+![Version](https://img.shields.io/badge/Version-v1.5.0-0f172a?style=flat-square)
 
 **VDict Study4** là Chrome Extension tra từ điển Anh – Việt siêu nhẹ (nguồn mặc định [VDict](https://vdict.com)), được thiết kế tối ưu cho luồng học tiếng Anh & chữa đề trên **Study4**: điền nhanh form **"Tạo flashcard"** chỉ với 1 click, trích xuất câu ngữ cảnh trong đề thi, và quản lý lịch sử xuất **CSV đúng 6 cột** chuẩn UTF-8 cho Excel / Google Sheets.
 
@@ -13,9 +13,10 @@
 ### 1. Tra từ điển Anh – Việt siêu nhẹ & nhanh
 - **Parse trực tiếp trong Service Worker (< 2 ms):** Không cần Offscreen Document, tiết kiệm ~15–30 MB RAM nền và 0 ms cold-start.
 - **Cache 3 tầng (L1 Tab RAM → L2 `storage.session` → L3 per-key `storage.local`):** Tra lại từ trong bài đọc phản hồi **< 1 ms**, không gọi mạng lặp lại.
-- **Smart Routing VDict + ✨ Gemini Flash AI (Mới ở v1.2.0):**
-  - **1–2 từ:** Tra **VDict** trước (nhanh, miễn phí, đủ IPA, loại từ, ví dụ, ghi chú). Nếu VDict báo `404` sẽ tự fallback sang **Gemini Flash** (khi bạn đã nhập Gemini API Key).
-  - **Cụm từ & cả câu (tối đa 500 ký tự):** Đi thẳng sang **Gemini Flash** để dịch mượt sát ngữ cảnh + giải thích ngữ pháp + trích xuất **Cụm từ đáng chú ý** kèm nút **`⚡ +S4`** 1-click lưu thẳng từng cụm từ vào Study4 (tự gắn chính câu gốc làm Ví dụ 1!).
+- **Smart Routing VDict + ✨ Gemini Flash tự phục hồi + 🌐 Google Dịch dự phòng (Nâng cấp ở v1.5.0):**
+  - **1–2 từ:** Tra **VDict** trước (nhanh, miễn phí, đủ IPA, loại từ, ví dụ, ghi chú). Nếu VDict báo `404` sẽ tự fallback sang **Gemini Flash** hoặc **Google Dịch**.
+  - **Cụm từ & cả câu (tối đa 500 ký tự):** Đi thẳng sang **Gemini Flash** để dịch mượt + giải thích ngữ pháp + trích xuất **Cụm từ đáng chú ý** kèm nút **`⚡ +S4`** 1-click lưu thẳng vào Study4.
+  - **Future-Proof không cần sửa code khi Google đổi model:** Hỗ trợ nút **↻ Tải danh sách Model** trực tiếp từ Google API, nhập tên model tự do, **Chuỗi Model dự phòng (Failover Chain)** khi gặp `503`/`404`/`429`, tự cứu JSON bị cắt `MAX_TOKENS`, tự sửa payload `400`, và **Lưới an toàn Google Dịch**.
   - **Bảo mật API Key:** `Gemini API Key` lưu riêng trong `chrome.storage.local` (không đồng bộ cloud, không xuất vào file Backup JSON).
 - **Kiến trúc Dictionary Adapter mở rộng được & không nuốt lỗi:** Mặc định dùng VDict (bóc tách chuẩn HTML `#unifiedDefinition`), có sẵn **Gemini Flash** (BYOK) và tùy chọn **Free Dictionary API**. Mọi lỗi (`NOT_FOUND`, `API_KEY_MISSING`, `RATE_LIMITED`, `NETWORK_ERROR`, `TIMEOUT`, `HTTP_STATUS_ERROR`, `PARSE_ERROR`) đều phân loại chính xác.
 - **3 chế độ kích hoạt tra từ** (cấu hình trong Popup / Cài đặt):
@@ -64,7 +65,7 @@
 ## Cài đặt
 
 ### Cách 1: Tải bản phát hành `.zip` sẵn (Khuyên dùng)
-1. Tải file đóng gói sẵn tại: [**`dist/vdict-study4-v1.4.1.zip`**](dist/vdict-study4-v1.4.1.zip) *(hoặc mục **Releases** trên GitHub)*.
+1. Tải file đóng gói sẵn tại: [**`dist/vdict-study4-v1.5.0.zip`**](dist/vdict-study4-v1.5.0.zip) *(hoặc mục **Releases** trên GitHub)*.
 2. **Giải nén** file `.zip` ra một thư mục cố định trên máy (ví dụ `C:\Extensions\vdict-study4`).
 3. Mở Chrome và truy cập: `chrome://extensions/`
 4. Bật **Developer mode** (*Chế độ dành cho nhà phát triển*) ở góc trên bên phải.
@@ -103,7 +104,7 @@ Sau đó mở `chrome://extensions/` → bật **Developer mode** → **Load unp
 ├── manifest.json                         # Chrome Extension Manifest V3
 ├── assets/icons/                         # Extension icons (16, 32, 48, 128px)
 ├── dist/
-│   └── vdict-study4-v1.4.1.zip           # Bản phát hành đóng gói sẵn
+│   └── vdict-study4-v1.5.0.zip           # Bản phát hành đóng gói sẵn
 ├── src/
 │   ├── shared/                           # constants, text-utils, csv-utils, storage, messaging
 │   ├── background/                       # service-worker, 3-tier cache, vdict-parser, adapters

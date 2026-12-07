@@ -27,6 +27,7 @@ import {
   suggestBaseForms,
 } from '../shared/text-utils.js';
 import { AdapterRegistry } from './adapters/adapter-registry.js';
+import { listAvailableGeminiModels } from './adapters/gemini-adapter.js';
 import {
   cleanupCache,
   clearAllCache,
@@ -147,9 +148,11 @@ async function performLookup(rawWord, { skipHistory = false, bypassCache = false
       enableFallback: settings.enableFallbackAdapter,
       enableGeminiForPhrases: settings.enableGeminiForPhrases,
       enableGeminiFallback: settings.enableGeminiFallback,
+      enableGoogleTranslateSafetyNet: settings.enableGoogleTranslateSafetyNet,
       hasGeminiKey: Boolean(geminiApiKey),
       geminiApiKey,
       geminiModel: settings.geminiModel,
+      geminiFallbackModels: settings.geminiFallbackModels,
     });
 
     if (result.ok && result.entry) {
@@ -346,10 +349,11 @@ async function routeMessage(message) {
       try {
         const entry = await adapter.lookup('in light of', {
           apiKey: payload.apiKey,
-          model: payload.model || 'gemini-2.5-flash',
+          model: payload.model || 'gemini-3.8-flash',
+          fallbackModels: payload.fallbackModels || '',
           queryType: 'phrase',
         });
-        return { ok: true, sample: entry.definitions?.[0] || 'OK' };
+        return { ok: true, sample: entry.definitions?.[0] || 'OK', modelUsed: entry.source };
       } catch (err) {
         return {
           ok: false,
@@ -357,6 +361,9 @@ async function routeMessage(message) {
         };
       }
     }
+
+    case MSG.GEMINI_LIST_MODELS:
+      return listAvailableGeminiModels(payload.apiKey);
 
     case MSG.OPEN_OPTIONS:
       if (payload.hash) {

@@ -13,11 +13,17 @@
     wordEl.textContent = entry.word;
     titleWrap.appendChild(wordEl);
 
-    if (entry.source === 'gemini') {
+    if (typeof entry.source === 'string' && entry.source.startsWith('gemini')) {
       const aiBadge = document.createElement('span');
       aiBadge.className = 'vd-badge vd-badge-ai';
       aiBadge.textContent = '✨ Gemini';
+      aiBadge.title = entry.source;
       titleWrap.appendChild(aiBadge);
+    } else if (entry.source === 'google_translate') {
+      const gtBadge = document.createElement('span');
+      gtBadge.className = 'vd-badge';
+      gtBadge.textContent = '🌐 Google Dịch';
+      titleWrap.appendChild(gtBadge);
     }
 
     if (entry.phonetic) {

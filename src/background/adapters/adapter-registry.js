@@ -3,6 +3,7 @@ import { DictionaryError } from './base-adapter.js';
 import { VdictAdapter } from './vdict-adapter.js';
 import { FreeDictAdapter } from './free-dict-adapter.js';
 import { GeminiAdapter } from './gemini-adapter.js';
+import { GoogleTranslateAdapter } from './google-translate-adapter.js';
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -14,6 +15,7 @@ export class AdapterRegistry {
     this.register(new VdictAdapter());
     this.register(new FreeDictAdapter());
     this.register(new GeminiAdapter());
+    this.register(new GoogleTranslateAdapter());
   }
 
   register(adapter) {
@@ -26,14 +28,21 @@ export class AdapterRegistry {
       enableFallback = false,
       enableGeminiForPhrases = true,
       enableGeminiFallback = true,
+      enableGoogleTranslateSafetyNet = true,
       hasGeminiKey = false,
     } = options;
 
     const names = [];
 
-    // Phrase or sentence -> route directly to Gemini Flash
-    if ((queryType === 'phrase' || queryType === 'sentence') && enableGeminiForPhrases) {
-      names.push('gemini');
+    // Phrase or sentence -> Gemini Flash first, then Google Translate safety net if enabled
+    if (queryType === 'phrase' || queryType === 'sentence') {
+      if (enableGeminiForPhrases) {
+        names.push('gemini');
+      }
+      if (enableGoogleTranslateSafetyNet) {
+        names.push('google_translate');
+      }
+      if (names.length === 0) names.push('gemini');
       return names.map((n) => this.adapters.get(n)).filter(Boolean);
     }
 
@@ -41,6 +50,9 @@ export class AdapterRegistry {
     names.push('vdict');
     if (enableGeminiFallback && hasGeminiKey) {
       names.push('gemini');
+    }
+    if (enableGoogleTranslateSafetyNet) {
+      names.push('google_translate');
     }
     if (enableFallback) {
       names.push('free_dictionary');
@@ -58,11 +70,13 @@ export class AdapterRegistry {
         ? {
             apiKey: options.geminiApiKey,
             model: options.geminiModel,
+            fallbackModels: options.geminiFallbackModels,
             queryType: options.queryType,
           }
         : options;
 
-      const maxAttempts = 2; // 1 initial + at most 1 controlled retry for network/5xx
+      // GeminiAdapter handles its own multi-model failover; others get 1 controlled retry on network/5xx
+      const maxAttempts = adapter.name === 'gemini' ? 1 : 2;
       for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
         try {
           const entry = await adapter.lookup(word, adapterOpts);
@@ -80,13 +94,17 @@ export class AdapterRegistry {
                 { adapter: adapter.name, detail: err?.stack || String(err) }
               );
 
-          attempts.push({
-            adapter: dictErr.adapter || adapter.name,
-            attempt,
-            code: dictErr.code,
-            status: dictErr.status,
-            detail: dictErr.detail || dictErr.message,
-          });
+          if (Array.isArray(dictErr.attempts) && dictErr.attempts.length > 0) {
+            attempts.push(...dictErr.attempts);
+          } else {
+            attempts.push({
+              adapter: dictErr.adapter || adapter.name,
+              attempt,
+              code: dictErr.code,
+              status: dictErr.status,
+              detail: dictErr.detail || dictErr.message,
+            });
+          }
 
           if (dictErr.retryable && attempt < maxAttempts) {
             await delay(CACHE_LIMITS.RETRY_DELAY_MS);
@@ -130,7 +148,7 @@ function buildUserErrorMessage(attempt, word) {
     case ERROR_CODES.AUTH_REQUIRED:
       return 'Gemini API Key không hợp lệ. Vui lòng kiểm tra lại trong Cài đặt.';
     case ERROR_CODES.RATE_LIMITED:
-      return 'Gemini API đang tạm giới hạn tốc độ (HTTP 429). Vui lòng thử lại sau vài giây.';
+      return 'API đang tạm giới hạn tốc độ (HTTP 429). Vui lòng thử lại sau vài giây.';
     case ERROR_CODES.NOT_FOUND:
       return `Không tìm thấy từ "${word}" trên ${attempt.adapter}.`;
     case ERROR_CODES.TIMEOUT:

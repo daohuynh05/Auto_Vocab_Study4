@@ -16,6 +16,8 @@ const refreshStudy4ListsBtn = document.getElementById('refreshStudy4ListsBtn');
 const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
 const toggleKeyVisBtn = document.getElementById('toggleKeyVisBtn');
 const testGeminiKeyBtn = document.getElementById('testGeminiKeyBtn');
+const loadModelsBtn = document.getElementById('loadModelsBtn');
+const geminiModelDatalist = document.getElementById('geminiModelDatalist');
 const geminiTestStatus = document.getElementById('geminiTestStatus');
 const saveStatus = document.getElementById('saveStatus');
 
@@ -49,9 +51,14 @@ function populateSettingsForm(settings) {
   settingsForm.elements.enableExamReminder.checked = Boolean(settings.enableExamReminder);
   settingsForm.elements.csvNoteFormat.value = settings.csvNoteFormat;
   settingsForm.elements.ttsAccent.value = settings.ttsAccent;
-  settingsForm.elements.geminiModel.value = settings.geminiModel || 'gemini-2.5-flash';
+  settingsForm.elements.geminiModel.value = settings.geminiModel || 'gemini-3.8-flash';
+  settingsForm.elements.geminiFallbackModels.value =
+    settings.geminiFallbackModels ?? 'gemini-3.6-flash, gemini-3.5-flash-lite';
   settingsForm.elements.enableGeminiForPhrases.checked = Boolean(settings.enableGeminiForPhrases);
   settingsForm.elements.enableGeminiFallback.checked = Boolean(settings.enableGeminiFallback);
+  settingsForm.elements.enableGoogleTranslateSafetyNet.checked = Boolean(
+    settings.enableGoogleTranslateSafetyNet ?? true
+  );
   settingsForm.elements.enableFallbackAdapter.checked = Boolean(settings.enableFallbackAdapter);
   settingsForm.elements.cacheTtlDays.value = settings.cacheTtlDays || 7;
   settingsForm.elements.disabledDomains.value = (settings.disabledDomains || []).join('\n');
@@ -124,9 +131,11 @@ settingsForm.addEventListener('submit', async (e) => {
     enableExamReminder: fd.enableExamReminder.checked,
     csvNoteFormat: fd.csvNoteFormat.value,
     ttsAccent: fd.ttsAccent.value,
-    geminiModel: fd.geminiModel.value,
+    geminiModel: fd.geminiModel.value.trim() || 'gemini-3.8-flash',
+    geminiFallbackModels: fd.geminiFallbackModels.value.trim(),
     enableGeminiForPhrases: fd.enableGeminiForPhrases.checked,
     enableGeminiFallback: fd.enableGeminiFallback.checked,
+    enableGoogleTranslateSafetyNet: fd.enableGoogleTranslateSafetyNet.checked,
     enableFallbackAdapter: fd.enableFallbackAdapter.checked,
     cacheTtlDays: Math.max(1, Math.min(60, Number(fd.cacheTtlDays.value) || 7)),
     disabledDomains,
@@ -158,17 +167,52 @@ testGeminiKeyBtn.addEventListener('click', async () => {
 
   const resp = await sendRuntimeMessage(MSG.GEMINI_TEST_KEY, {
     apiKey: key,
-    model: settingsForm.elements.geminiModel.value,
+    model: settingsForm.elements.geminiModel.value.trim() || 'gemini-3.8-flash',
+    fallbackModels: settingsForm.elements.geminiFallbackModels.value.trim(),
   });
   testGeminiKeyBtn.disabled = false;
   testGeminiKeyBtn.textContent = 'Test Key';
 
   if (resp?.ok) {
     geminiTestStatus.style.color = '#15803d';
-    geminiTestStatus.textContent = `✓ Kết nối thành công! (Thử dịch "in light of" → ${resp.sample})`;
+    geminiTestStatus.textContent = `✓ Kết nối thành công (${resp.modelUsed || 'gemini'})! Thử "in light of" → ${resp.sample}`;
   } else {
     geminiTestStatus.style.color = '#b91c1c';
     geminiTestStatus.textContent = `✕ [${resp?.error?.code || 'ERROR'}] ${resp?.error?.message || 'Kiểm tra thất bại.'}`;
+  }
+});
+
+loadModelsBtn.addEventListener('click', async () => {
+  const key = geminiApiKeyInput.value.trim();
+  if (!key) {
+    geminiTestStatus.style.display = 'block';
+    geminiTestStatus.style.color = '#b91c1c';
+    geminiTestStatus.textContent = 'Hãy nhập Gemini API Key trước khi tải danh sách model.';
+    return;
+  }
+  loadModelsBtn.disabled = true;
+  loadModelsBtn.textContent = 'Đang tải...';
+  geminiTestStatus.style.display = 'block';
+  geminiTestStatus.style.color = '#475569';
+  geminiTestStatus.textContent = 'Đang lấy danh sách model trực tiếp từ Google API...';
+
+  const resp = await sendRuntimeMessage(MSG.GEMINI_LIST_MODELS, { apiKey: key });
+  loadModelsBtn.disabled = false;
+  loadModelsBtn.textContent = '↻ Tải Model';
+
+  if (resp?.ok && Array.isArray(resp.models) && resp.models.length > 0) {
+    geminiModelDatalist.innerHTML = '';
+    for (const m of resp.models) {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.label = m.displayName;
+      geminiModelDatalist.appendChild(opt);
+    }
+    geminiTestStatus.style.color = '#15803d';
+    geminiTestStatus.textContent = `✓ Đã tải ${resp.models.length} model từ Google (VD: ${resp.models.slice(0, 3).map((m) => m.id).join(', ')}). Click ô Model để chọn!`;
+  } else {
+    geminiTestStatus.style.color = '#b91c1c';
+    geminiTestStatus.textContent = `✕ Không tải được model: ${resp?.error?.message || 'Lỗi kết nối.'}`;
   }
 });
 
